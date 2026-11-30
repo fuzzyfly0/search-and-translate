@@ -59,8 +59,13 @@ jobs:
           chmod +x gradlew
           set -o pipefail
           if ! ./gradlew :app:assembleRelease -PtargetAbi=arm64-v8a --stacktrace 2>&1 | tee build.log; then
-            # Surface the failure as annotations (readable without signing in).
-            grep -n -E "error(\[|:)|Error:|FAILED|What went wrong|Caused by|could not|not found|panicked" build.log               | tail -40 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+            # Surface the failure as one annotation (readable without signing in):
+            # the first failing build script's output, CMake errors included.
+            start=$(grep -n -m1 -E "failed to run custom build command|What went wrong" build.log | cut -d: -f1)
+            sed -n "${start:-1},+220p" build.log \
+              | grep -v -E '^\s*$|Compiling |Downloaded |Building \[' \
+              | cut -c1-300 | head -150 > failure.txt
+            python3 -c "import sys; t=open('failure.txt').read().replace('%','%25').replace('\r','').replace('\n','%0A'); print('::error::'+t)"
             exit 1
           fi
 
