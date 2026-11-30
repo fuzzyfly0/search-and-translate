@@ -1,5 +1,10 @@
 # Search & Translate
 
+> [!WARNING]
+> **Built with AI/LLM assistance.** Most of the code was written with an AI coding assistant and
+> then tested on a real phone. Expect rough edges, and please report what you find in the
+> [issues](https://github.com/fuzzyfly0/SearchAndTranslate/issues).
+
 Circle anything on your screen, then search for it or translate it right where it is.
 
 Grab the APK from the [latest release](https://github.com/fuzzyfly0/SearchAndTranslate/releases/latest) (`arm64-v8a`).
