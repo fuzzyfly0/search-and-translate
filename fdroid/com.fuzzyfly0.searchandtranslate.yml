@@ -17,9 +17,9 @@ RepoType: git
 Repo: https://github.com/fuzzyfly0/search-and-translate
 
 Builds:
-  - versionName: 0.7.1
-    versionCode: 92
-    commit: 8b4094d8d0e2b99f85c62a8aaed6ff49c4ce9786
+  - versionName: 0.7.2
+    versionCode: 102
+    commit: c2ebf5085a881e266993a15b07b28677023ecd39
     subdir: app
     sudo:
       - apt-get update
@@ -29,7 +29,6 @@ Builds:
     rm:
       - OCR-translation/src/main/jniLibs
     prebuild:
-      - sed -i -e '/foojay-resolver/d' ../settings.gradle.kts
       - rustup default 1.88.0
       - rustup target add aarch64-linux-android
       - cargo install cargo-ndk@4.1.2 --locked
@@ -41,5 +40,5 @@ AutoUpdateMode: Version
 UpdateCheckMode: Tags ^[\d.]+$
 VercodeOperation:
   - 10 * %c + 2
-CurrentVersion: 0.7.1
-CurrentVersionCode: 92
+CurrentVersion: 0.7.2
+CurrentVersionCode: 102
