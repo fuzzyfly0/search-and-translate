@@ -1,58 +1,89 @@
-<div align="center">
-  <img src="fastlane/metadata/android/en-US/images/icon.png" width="160" height="160">
-  <h1>Search & Translate</h1>
-  <p><strong>Circle anything on your screen to search or translate it</strong></p>
-  <p>
-    <a href="LICENSE"><img alt="License GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-blue.svg?style=flat-square"></a>
-    <a href="https://github.com/fuzzyfly0/SearchAndTranslate/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/fuzzyfly0/SearchAndTranslate/total?color=ff9500&style=flat-square"></a>
-  </p>
-  <p>📥 <a href="https://github.com/fuzzyfly0/SearchAndTranslate/releases/latest"><strong>Download the latest release</strong></a></p>
-</div>
+# Search & Translate
 
----
-## 🎯 What is Search & Translate?
+Circle anything on your screen, then search for it or translate it right where it is.
 
-Draw a circle around anything on your screen – then **search** it or **translate** it right where it is. Works on any Android 10+ phone, no Google app or Play Services required for translation and text recognition.
+Grab the APK from the [latest release](https://github.com/fuzzyfly0/SearchAndTranslate/releases/latest) (`arm64-v8a`).
 
----
-## ✨ Features
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="Circle what you want" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="24%" alt="Search it with Google, Bing or TinEye" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="24%" alt="Translate it in place, offline" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="24%" alt="All settings on one page" />
+</p>
 
-### 🔍 Search
-- **Circle to select**: Draw a circle or scribble around anything on the screen – or skip the circle and use the whole screen.
-- **Search or Translate**: After circling, tap *Search* or *Translate* in the bottom bar – or set one of them as the default (Settings › Search).
-- **Image search engines**: Google, Bing and TinEye, each in its own results tab. Your cookie-banner choice for Google and Bing is remembered.
-- **Share**: Share the circled area or the whole screen, also directly from the search results.
+Trigger it → the screen freezes → circle an area (or use the whole screen) → **Search** opens the
+results of each engine in a sheet, **Translate** draws the translation over the original text.
+Text recognition and translation run on the phone; language packs are downloaded once.
 
-### 🌐 Translate (offline)
-- **In-place translation**: The circled area – or the whole screen – is translated and drawn over the original text.
-- **On-device**: Text recognition (PaddleOCR) and translation (Bergamot models) run on your phone. Language packs are downloaded once, then everything works offline.
+## Triggering it
 
-### 📱 Starting the app
-- Double-tap the status bar, use a quick-settings tile, or set it as the default assistant (home button long-press / corner swipe).
+- **Default assistant**: long-press the home button or swipe up from a bottom corner. The overlay
+  then runs in the assistant window, so the Home gesture doesn't send it away; only Back or Close
+  end it.
+- **Status-bar double-tap** (accessibility service).
+- **Quick Settings tile** and the **accessibility shortcut**.
 
-### 🔒 Privacy
-- Only the area you circle is used. Translation and text recognition stay on the device.
-- **Image search needs the internet**: the circled area is sent directly to the search engine of each results tab (Google, Bing, TinEye) — no image host in between. No tracking or analytics in the app.
+## How it works
 
----
-## 📋 Requirements
+- `VoiceInteractionService` / `VoiceInteractionSession`: as the default assistant the whole overlay
+  (frozen screenshot, circle, pill, sheets, translation) is hosted in the session window. The
+  screenshot comes from the assist pipeline or, without it, from the accessibility service.
+- `AccessibilityService`: the double-tap trigger and the screenshot fallback; without the assistant
+  role the overlay opens as an activity.
+- Search: the circled area is posted directly to Google Lens, Bing Visual Search or TinEye, each in
+  its own `WebView` tab. Cookies are cleared for every overlay; only the cookie-banner choice is kept.
+- Translate: PaddleOCR text recognition and Bergamot translation models, run through a Rust library
+  (`OCR-translation/src/main/bindings`) from the offline Translator app.
 
-- Android 10 or newer.
-- Download the APK ending in **`arm64-v8a`** from the [releases](https://github.com/fuzzyfly0/SearchAndTranslate/releases) – it fits almost every current phone. Use `armeabi-v7a` only for old 32-bit devices.
-- For translation, download a language pack once – it contains both the translation and the text-recognition models (Settings › Translator › Language packs).
+## Build & install
 
-## 🔑 Permissions
+```sh
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+```
 
-- **Accessibility service** – used to take a screenshot when you start the app (status-bar double-tap) and to draw the translation over other apps. It does not read or collect anything in the background.
-- **Default assistant** (optional) – lets you start the app with a home-button long-press or corner swipe, without the accessibility service (needs "Use screenshot" on in the assistant settings).
-- **Internet** – only for image search and downloading language packs.
-- Also requested: **storage** (language packs), **notifications** (download progress), **list of installed apps** (picking apps in the settings), **start at boot** and **screen capture** (used by the translator module).
+`-Ppreview` builds a debug app that installs next to the release (`.preview`).
 
----
-## ℹ️ About
+The native library is committed as a prebuilt `libbindings.so` (arm64-v8a). To build it from source
+(Rust 1.88, `cargo-ndk`, NDK 27, libclang):
 
-**Search & Translate** is licensed under the [GNU GPL v3](LICENSE). Third-party components are listed in [THIRD_PARTY_LICENSES.md](licenses/THIRD_PARTY_LICENSES.md).
+```sh
+rm -rf OCR-translation/src/main/jniLibs
+./gradlew :app:assembleRelease -PtargetAbi=arm64-v8a
+```
 
-Google (Google LLC), Bing (Microsoft Corporation) and TinEye (Idée Inc.) are trademarks of their owners and are only named to describe the search services the app can open. This project is not affiliated with or endorsed by Google, Microsoft or TinEye.
+### Tests
 
-Bug reports and ideas: [GitHub Issues](https://github.com/fuzzyfly0/SearchAndTranslate/issues)
+```sh
+./gradlew testDebugUnitTest
+```
+
+## Permissions
+
+- **Accessibility service**: screenshot on the double-tap and drawing the translation. It doesn't
+  read or collect anything in the background.
+- **Internet**: image search and downloading language packs only.
+- Also: notifications (download progress), list of installed apps (app picker in the settings).
+
+## Setup on the phone
+
+_Requires Android 10 or newer._
+
+1. Settings › Apps › Default apps › **Digital assistant app** › Search & Translate, and turn on
+   **Use screenshot**.
+2. Optionally turn on the accessibility service for the status-bar double-tap.
+3. Settings › Translator › **Language packs**: download the languages you need.
+
+## Notes
+
+- Only the area you circle is used. Image search sends it to the engine of the tab you open; there
+  is no tracking or analytics in the app.
+- Installing a release over a debug build (different signature) needs an uninstall, which resets
+  the assistant role and removes the downloaded language packs.
+
+## License
+
+Licensed under the [GNU GPL v3](LICENSE). Third-party components: [THIRD_PARTY_LICENSES.md](licenses/THIRD_PARTY_LICENSES.md).
+
+<sub>Google, Bing and TinEye are trademarks of their owners and only named to describe the search
+services the app opens. This project is not affiliated with Google, Microsoft or Idée Inc.</sub>
