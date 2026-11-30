@@ -107,7 +107,8 @@ private class SelectionActionModeCallback(
     mode: ActionMode,
     menu: Menu,
   ): Boolean {
-    menu.add(0, MENU_COPY, 0, android.R.string.copy)
+    // English like Share and Web search (the app's language), not the system's "Copy".
+    menu.add(0, MENU_COPY, 0, "Copy")
     menu.add(0, MENU_SHARE, 1, "Share")
     menu.add(0, MENU_SEARCH, 2, "Web search")
     return true
