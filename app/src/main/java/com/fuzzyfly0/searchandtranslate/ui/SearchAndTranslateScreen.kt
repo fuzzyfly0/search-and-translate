@@ -1452,14 +1452,26 @@ fun SearchAndTranslateScreen(
                 // tab strip matches the webpage instead of Material surface colors.
                 // Opens at the peek height (77 %, like the share sheet); pulled up it grows to
                 // just below the status bar, like the share sheet.
+                // Fixed height (window minus status bar): the sheet's own insets handling made
+                // a fill-max-height sheet go up under the status bar.
+                // Top inset as the window has it: status bar including a camera cutout (the
+                // share sheet stops right below it).
+                val sheetRootInsets = androidx.compose.ui.platform.LocalView.current.rootWindowInsets
+                val sheetMaxHeight = with(density) {
+                    val statusBarId = context.resources.getIdentifier("status_bar_height", "dimen", "android")
+                    val statusBarPx = maxOf(
+                        sheetRootInsets?.getInsets(
+                            android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.displayCutout()
+                        )?.top ?: 0,
+                        androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density),
+                        if (statusBarId != 0) context.resources.getDimensionPixelSize(statusBarId) else 0,
+                    )
+                    (androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height - statusBarPx).toDp()
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .fillMaxHeight()
-                        .windowInsetsPadding(
-                            androidx.compose.foundation.layout.WindowInsets.statusBars
-                                .only(androidx.compose.foundation.layout.WindowInsetsSides.Top)
-                        )
+                        .height(sheetMaxHeight)
                         .background(pageBackgroundColor, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                 ) {
                 // Drag handle, as on the system share sheet: shows the results can be pulled
