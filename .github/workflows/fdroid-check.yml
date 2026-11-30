@@ -1,0 +1,67 @@
+name: F-Droid build check
+
+# Builds the app the way the F-Droid recipe (fdroid/com.fuzzyfly0.searchandtranslate.yml)
+# does: prebuilt native libraries removed, Rust bindings compiled from source with the
+# same toolchain, only the arm64-v8a APK. Catches what would break on F-Droid.
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "OCR-translation/**"
+      - "app/build.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle/**"
+      - "fdroid/**"
+      - ".github/workflows/fdroid-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fdroid-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build tools (as the recipe's sudo step)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make g++ libc-dev libclang-dev cmake ninja-build
+
+      - name: Rust 1.88 and cargo-ndk (as the recipe's prebuild step)
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal
+          rustup default 1.88.0
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk@4.1.2 --locked
+
+      - name: NDK 27.0.12077973
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" > /dev/null
+
+      - name: Remove prebuilt native libraries (as the recipe's rm)
+        run: rm -rf OCR-translation/src/main/jniLibs
+
+      - name: Build release APK from source (arm64-v8a)
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973"
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease -PtargetAbi=arm64-v8a
+
+      - name: Check the native library is in the APK
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*arm64-v8a*.apk)
+          echo "$APK"
+          unzip -l "$APK" | grep -E "lib/arm64-v8a/lib(bindings|c\+\+_shared)\.so"
+          test "$(ls app/build/outputs/apk/release/*.apk | wc -l)" = 1
