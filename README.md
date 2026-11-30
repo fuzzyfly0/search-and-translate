@@ -7,7 +7,7 @@
 
 Circle anything on your screen, then search for it or translate it right where it is.
 
-Grab the APK from the [latest release](https://github.com/fuzzyfly0/search-and-translate/releases/latest) (`arm64-v8a`).
+Grab `search-and-translate-<version>.apk` from the [latest release](https://github.com/fuzzyfly0/search-and-translate/releases/latest) (64-bit ARM phones).
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="19%" alt="Circle what you want" />
