@@ -82,9 +82,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs
-                .getByName("release")
-                .takeIf { it.storeFile?.exists() == true }
+            // One line: F-Droid strips lines mentioning signingConfig before building.
+            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile?.exists() == true }
         }
         
         getByName("debug") {
