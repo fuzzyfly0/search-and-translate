@@ -32,6 +32,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -426,8 +427,12 @@ class TranslatorOverlayBridge(
           }
           ui.updateToolbarState(forcedSourceLanguage, forcedTargetLanguage, currentReadingOrderFor(forcedSourceLanguage), isAutoSource)
           rememberLanguages()
-          if (active) {
-            handleFullScreenOcr()
+          // A language downloaded in this picker only counts once availability is
+          // reloaded; translating before that left the text untranslated.
+          serviceScope.launch {
+            langStateManager.refreshLanguageAvailability()
+            langStateManager.languageState.first { !it.isChecking }
+            if (active) handleFullScreenOcr()
           }
         },
         onToggleFavorite = { language, favorite ->

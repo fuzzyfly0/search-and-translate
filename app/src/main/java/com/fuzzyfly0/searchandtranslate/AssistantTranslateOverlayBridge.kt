@@ -420,7 +420,13 @@ class AssistantTranslateOverlayBridge(
           }
           ui.updateToolbarState(forcedSourceLanguage, forcedTargetLanguage, currentReadingOrderFor(forcedSourceLanguage), isAutoSource)
           rememberLanguages()
-          if (active) handleFullScreenOcr()
+          // A language downloaded in this picker only counts once availability is
+          // reloaded; translating before that left the text untranslated.
+          serviceScope.launch {
+            langStateManager.refreshLanguageAvailability()
+            langStateManager.languageState.first { !it.isChecking }
+            if (active) handleFullScreenOcr()
+          }
         },
         onToggleFavorite = { language, favorite ->
           overlayTextTranslationHelper.setFavorite(language, favorite)
