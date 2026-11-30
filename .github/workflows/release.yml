@@ -71,7 +71,8 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease
+        # One APK: arm64-v8a is the only ABI with the native translation library.
+        run: ./gradlew assembleRelease -PtargetAbi=arm64-v8a
 
       - name: Verify APK signature
         run: |
@@ -81,6 +82,14 @@ jobs:
             echo "Verifying signature: $apk"
             "$BT_DIR/apksigner" verify --print-certs "$apk"
           done
+
+      - name: Name the APK search-and-translate-<version>.apk
+        working-directory: app/build/outputs/apk/release
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          ls *.apk
+          test "$(ls *.apk | wc -l)" = 1
+          mv *.apk "search-and-translate-${VERSION}.apk"
 
       - name: Generate SHA-256 checksums
         working-directory: app/build/outputs/apk/release
@@ -104,6 +113,15 @@ jobs:
             # bullets) in bold. The fastlane file stays plain text for F-Droid.
             sed -E 's/^([^•[:space:]].*[^[:space:]])[[:space:]]*$/**\1**/' "$NOTES" > release_notes.md
             echo "notes=release_notes.md" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Remove the files of an existing release (re-run)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name'               | while IFS= read -r a; do gh release delete-asset "$TAG" "$a" --repo "$GITHUB_REPOSITORY" -y; done
           fi
 
       - name: Create GitHub Release
