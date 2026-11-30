@@ -50,6 +50,27 @@ jobs:
       - name: NDK 27.0.12077973
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" > /dev/null
 
+      - name: Strip signing config (as fdroidserver does before building)
+        run: |
+          python3 - <<'PY'
+          import re
+          p = "app/build.gradle.kts"
+          out, depth, skipping = [], 0, False
+          for line in open(p, encoding="utf-8"):
+              if not skipping and re.match(r"^\s*signingConfigs\s*\{", line):
+                  skipping, depth = True, 0
+              if skipping:
+                  depth += line.count("{") - line.count("}")
+                  if depth <= 0:
+                      skipping = False
+                  continue
+              if re.match(r"^\s*signingConfig\s*[= ]", line):
+                  continue
+              out.append(line)
+          open(p, "w", encoding="utf-8").write("".join(out))
+          PY
+          grep -n "signingConfig" app/build.gradle.kts || true
+
       - name: Remove prebuilt native libraries (as the recipe's rm)
         run: rm -rf OCR-translation/src/main/jniLibs
 
