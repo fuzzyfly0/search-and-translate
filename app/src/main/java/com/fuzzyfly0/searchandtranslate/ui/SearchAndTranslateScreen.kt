@@ -1708,7 +1708,8 @@ fun SearchAndTranslateScreen(
                                             if (url.startsWith(ImageSearchUploader.DIRECT_UPLOAD_PREFIX) && image != null) {
                                                 // Post the image straight to the engine's upload form.
                                                 val (base, html) = ImageSearchUploader.uploadPage(
-                                                    engine, image, java.util.Locale.getDefault().language
+                                                    engine, image,
+                                                    ImageSearchUploader.languageOverride ?: java.util.Locale.getDefault().language
                                                 )
                                                 webView.tag = DIRECT_UPLOAD_TAG
                                                 webView.loadDataWithBaseURL(base, html, "text/html", "utf-8", null)

@@ -31,6 +31,10 @@ import java.io.ByteArrayOutputStream
  * when you pick a file). The image only goes to the engine shown in that tab.
  */
 object ImageSearchUploader {
+    /** Results language instead of the phone's; only the debug demo page sets it (screenshots). */
+    @Volatile
+    var languageOverride: String? = null
+
 
     /** Scheme of the placeholder URLs that stand for "post the image to this engine". */
     const val DIRECT_UPLOAD_PREFIX = "direct-upload:"

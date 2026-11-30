@@ -13,6 +13,8 @@ import android.webkit.WebView
 class DemoScreenActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The demo page is English: search results in English too.
+        com.fuzzyfly0.searchandtranslate.utils.ImageSearchUploader.languageOverride = "en"
         @Suppress("DEPRECATION")
         window.statusBarColor = Color.WHITE
         @Suppress("DEPRECATION")
