@@ -29,6 +29,7 @@ Builds:
     rm:
       - OCR-translation/src/main/jniLibs
     prebuild:
+      - sed -i -e '/foojay-resolver/d' ../settings.gradle.kts
       - rustup default 1.88.0
       - rustup target add aarch64-linux-android
       - cargo install cargo-ndk@4.1.2 --locked
