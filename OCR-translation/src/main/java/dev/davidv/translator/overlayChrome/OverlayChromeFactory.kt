@@ -104,6 +104,10 @@ object OverlayChromeFactory {
   val sheetHeights = java.util.WeakHashMap<View, Pair<Int, Int>>()
   var sheetResizer: ((View, Int) -> Unit)? = null
 
+  /** Corner radius (px) of a translated circled area, concentric with the host's brackets. */
+  @Volatile
+  var hostCutoutCornerPx: Int = 0
+
   /** Told whether the language sheet (or another menu) is open. */
   @Volatile
   var hostMenuShownListener: ((Boolean) -> Unit)? = null

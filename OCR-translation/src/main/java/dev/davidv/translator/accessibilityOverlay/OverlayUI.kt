@@ -610,6 +610,17 @@ class OverlayUI(
     val imageView = ImageView(serviceContext)
     imageView.setImageBitmap(bitmap)
     imageView.scaleType = ImageView.ScaleType.FIT_XY
+    // A translated circled area gets rounded corners inside the host's corner brackets.
+    val corner = OverlayChromeFactory.hostCutoutCornerPx
+    if (corner > 0) {
+      imageView.outlineProvider =
+        object : android.view.ViewOutlineProvider() {
+          override fun getOutline(view: View, outline: android.graphics.Outline) {
+            outline.setRoundRect(0, 0, view.width, view.height, corner.toFloat())
+          }
+        }
+      imageView.clipToOutline = true
+    }
 
     val lp: android.view.ViewGroup.LayoutParams =
       if (container != null) {
