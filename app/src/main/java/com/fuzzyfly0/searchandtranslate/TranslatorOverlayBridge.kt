@@ -366,6 +366,19 @@ class TranslatorOverlayBridge(
     )
   }
 
+  /**
+   * Remembers the toolbar's languages; a picked target also becomes the default target,
+   * so the next translation (a new overlay) starts with it instead of the old default.
+   */
+  private fun rememberLanguages() {
+    dev.davidv.translator.OverlayLanguageMemory.remember(forcedSourceLanguage, forcedTargetLanguage, isAutoSource)
+    val target = forcedTargetLanguage ?: return
+    val settings = settingsManager.settings.value
+    if (settings.defaultTargetLanguageCode != target.code) {
+      settingsManager.updateSettings(settings.copy(defaultTargetLanguageCode = target.code))
+    }
+  }
+
   override fun swapLanguages() {
     val oldTarget = forcedTargetLanguage ?: langStateManager.languageByCode(settingsManager.settings.value.defaultTargetLanguageCode) ?: return
     // Auto source with nothing detected: swap with the phone's language (Auto -> English
@@ -386,7 +399,7 @@ class TranslatorOverlayBridge(
     forcedTargetLanguage = oldSource
     syncReadingOrderForSource()
     ui.updateToolbarState(forcedSourceLanguage, forcedTargetLanguage, currentReadingOrderFor(forcedSourceLanguage), isAutoSource)
-    dev.davidv.translator.OverlayLanguageMemory.remember(forcedSourceLanguage, forcedTargetLanguage, isAutoSource)
+    rememberLanguages()
     if (active) {
       handleFullScreenOcr()
     }
@@ -412,7 +425,7 @@ class TranslatorOverlayBridge(
             forcedTargetLanguage = lang
           }
           ui.updateToolbarState(forcedSourceLanguage, forcedTargetLanguage, currentReadingOrderFor(forcedSourceLanguage), isAutoSource)
-          dev.davidv.translator.OverlayLanguageMemory.remember(forcedSourceLanguage, forcedTargetLanguage, isAutoSource)
+          rememberLanguages()
           if (active) {
             handleFullScreenOcr()
           }
