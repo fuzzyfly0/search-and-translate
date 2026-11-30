@@ -1,13 +1,15 @@
 AntiFeatures:
   NonFreeNet:
-    en-US: This app relies on third-party proprietary services to perform image searches.
+    en-US: Image search sends the circled area to Google, Bing or TinEye.
 Categories:
-  - Browser
   - Internet
+  - OCR
+  - Translation & Dictionary
 License: GPL-3.0-or-later
 AuthorName: fuzzyfly0
 SourceCode: https://github.com/fuzzyfly0/SearchAndTranslate
 IssueTracker: https://github.com/fuzzyfly0/SearchAndTranslate/issues
+Changelog: https://github.com/fuzzyfly0/SearchAndTranslate/releases
 
 AutoName: Search & Translate
 
@@ -15,63 +17,28 @@ RepoType: git
 Repo: https://github.com/fuzzyfly0/SearchAndTranslate
 
 Builds:
-  - versionName: '0.1'
-    versionCode: 1
-    commit: 0.1.0
+  - versionName: 0.7.1
+    versionCode: 92
+    commit: 0.7.1
     subdir: app
+    sudo:
+      - apt-get update
+      - apt-get install -y make g++ libc-dev libclang-dev cmake rustup ninja-build
     gradle:
       - yes
-
-  - versionName: '0.2'
-    versionCode: 2
-    commit: 0.2.0
-    subdir: app
-    gradle:
-      - yes
-
-  - versionName: 0.2.1
-    versionCode: 3
-    commit: 0.2.1
-    subdir: app
-    gradle:
-      - yes
-
-  - versionName: 0.3.0
-    versionCode: 4
-    commit: 0.3.0
-    subdir: app
-    gradle:
-      - yes
-
-  - versionName: 0.4.0
-    versionCode: 5
-    commit: 0.4.0
-    subdir: app
-    gradle:
-      - yes
-
-  - versionName: 0.5.0
-    versionCode: 6
-    commit: 0.5.0
-    subdir: app
-    gradle:
-      - yes
-
-  - versionName: 0.6.0
-    versionCode: 7
-    commit: 0.6.0
-    subdir: app
-    gradle:
-      - yes
-
-  - versionName: 0.7.0
-    versionCode: 8
-    commit: 0.7.0
-    subdir: app
-    gradle:
-      - yes
+    rm:
+      - OCR-translation/src/main/jniLibs
+    prebuild:
+      - rustup default 1.88.0
+      - rustup target add aarch64-linux-android
+      - cargo install cargo-ndk@4.1.2 --locked
+    ndk: 27.0.12077973
+    gradleprops:
+      - targetAbi=arm64-v8a
 
 AutoUpdateMode: Version
-UpdateCheckMode: Tags
-CurrentVersion: 0.7.0
-CurrentVersionCode: 8
+UpdateCheckMode: Tags ^[\d.]+$
+VercodeOperation:
+  - 10 * %c + 2
+CurrentVersion: 0.7.1
+CurrentVersionCode: 92
