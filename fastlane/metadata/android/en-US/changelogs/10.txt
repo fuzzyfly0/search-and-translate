@@ -1,0 +1,4 @@
+Fixed
+• The target language you pick for translation is kept for the next translation.
+• A language downloaded in the picker translates right away.
+• The app can now be built from source for F-Droid.
