@@ -226,7 +226,11 @@ val abiToBindingsTask =
                     workingDir = bindingsRootDir
                     environment("ANDROID_NDK_ROOT", ndkDir)
                     environment("ANDROID_NDK_HOME", ndkDir)
-                    environment("LIBCLANG_PATH", llvmDllDir)
+                    // Windows: a local LLVM copy; elsewhere (F-Droid, Linux) bindgen finds the
+                    // system libclang (libclang-dev) itself.
+                    if (isWindowsHost && System.getenv("LIBCLANG_PATH") == null) {
+                        environment("LIBCLANG_PATH", llvmDllDir)
+                    }
                     shortCargoHome?.let { environment("CARGO_HOME", it) }
                     shortCargoTargetDir?.let { environment("CARGO_TARGET_DIR", it) }
                     environment("BINDGEN_EXTRA_CLANG_ARGS_aarch64-linux-android", bindgenExtraArgs)

@@ -107,7 +107,10 @@ android {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "armeabi-v7a")
+            // -PtargetAbi=arm64-v8a (F-Droid): only that ABI's APK, the native bindings
+            // are built for it alone.
+            val targetAbi = project.findProperty("targetAbi")?.toString()
+            if (targetAbi != null) include(targetAbi) else include("arm64-v8a", "armeabi-v7a")
             isUniversalApk = false
         }
     }
