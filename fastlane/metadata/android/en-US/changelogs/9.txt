@@ -1,0 +1,8 @@
+Changed
+• Search results and language picker can be pulled up like the share sheet.
+• Search engine tabs look like the share sheet's buttons.
+• Swapping languages also works with Auto as the source.
+
+Fixed
+• A circled area's translation no longer covers its corner brackets.
+• The language picker no longer shows up in the translated image.

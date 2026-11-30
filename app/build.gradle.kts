@@ -57,8 +57,8 @@ android {
         applicationId = "com.fuzzyfly0.searchandtranslate"
         minSdk = 29
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.7.0"
+        versionCode = 9
+        versionName = "0.7.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         
