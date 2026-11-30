@@ -97,7 +97,7 @@ import kotlinx.coroutines.launch
 
 private const val GITHUB_URL = "https://github.com/fuzzyfly0/SearchAndTranslate"
 private const val FEEDBACK_URL = "https://github.com/fuzzyfly0/SearchAndTranslate/issues"
-private const val LICENSES_URL = "https://github.com/fuzzyfly0/SearchAndTranslate/blob/main/licenses/THIRD_PARTY_LICENSES.md"
+private const val LICENSES_URL = "https://github.com/fuzzyfly0/SearchAndTranslate/blob/main/third-party-licenses/THIRD_PARTY_LICENSES.md"
 private const val MAX_PULL_PX = 160f
 private const val PULL_HAPTIC_PX = 120f
 

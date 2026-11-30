@@ -70,7 +70,7 @@ android {
     // Ship the third-party license texts inside the APK (assets/).
     sourceSets {
         getByName("main") {
-            assets.srcDir("../licenses")
+            assets.srcDir("../third-party-licenses")
         }
     }
 

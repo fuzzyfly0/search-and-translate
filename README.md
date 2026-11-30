@@ -93,7 +93,7 @@ _Requires Android 10 or newer._
 
 ## License
 
-Licensed under the [GNU GPL v3](LICENSE). Third-party components: [THIRD_PARTY_LICENSES.md](licenses/THIRD_PARTY_LICENSES.md).
+Licensed under the [GNU GPL v3](LICENSE). Third-party components: [THIRD_PARTY_LICENSES.md](third-party-licenses/THIRD_PARTY_LICENSES.md).
 
 <sub>Google, Bing and TinEye are trademarks of their owners and only named to describe the search
 services the app opens. This project is not affiliated with Google, Microsoft or Idée Inc.</sub>
