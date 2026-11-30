@@ -91,13 +91,6 @@ jobs:
           test "$(ls *.apk | wc -l)" = 1
           mv *.apk "search-and-translate-${VERSION}.apk"
 
-      - name: Generate SHA-256 checksums
-        working-directory: app/build/outputs/apk/release
-        run: |
-          sha256sum *.apk > SHA256SUMS.txt
-          echo "Checksums generated:"
-          cat SHA256SUMS.txt
-
       - name: Extract version from tag
         id: version
         run: |
@@ -134,7 +127,6 @@ jobs:
           prerelease: false
           files: |
             app/build/outputs/apk/release/*.apk
-            app/build/outputs/apk/release/SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
