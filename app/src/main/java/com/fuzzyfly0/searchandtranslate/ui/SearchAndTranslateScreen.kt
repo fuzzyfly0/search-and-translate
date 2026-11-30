@@ -55,6 +55,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.mandatorySystemGestures
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -1448,10 +1450,16 @@ fun SearchAndTranslateScreen(
                 // Bottom Sheet Content (Results)
                 // Background tracks the loaded page's own background color so the
                 // tab strip matches the webpage instead of Material surface colors.
+                // Opens at the peek height (77 %, like the share sheet); pulled up it grows to
+                // just below the status bar, like the share sheet.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(800.dp)
+                        .fillMaxHeight()
+                        .windowInsetsPadding(
+                            androidx.compose.foundation.layout.WindowInsets.statusBars
+                                .only(androidx.compose.foundation.layout.WindowInsetsSides.Top)
+                        )
                         .background(pageBackgroundColor, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                 ) {
                 // Drag handle, as on the system share sheet: shows the results can be pulled
