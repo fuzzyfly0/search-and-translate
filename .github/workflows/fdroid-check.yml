@@ -62,8 +62,8 @@ jobs:
             # Surface the failure as one annotation (readable without signing in):
             # the first failing build script's output, CMake errors included.
             start=$(grep -n -m1 -E "failed to run custom build command|What went wrong" build.log | cut -d: -f1)
-            sed -n "${start:-1},+220p" build.log \
-              | grep -v -E '^\s*$|Compiling |Downloaded |Building \[' \
+            sed -n "${start:-1},+400p" build.log \
+              | grep -v -E '^\s*$|Compiling |Downloaded |Building \[|cargo:(rerun-if|rustc|warning=)' \
               | cut -c1-300 | head -150 > failure.txt
             python3 -c "import sys; t=open('failure.txt').read().replace('%','%25').replace('\r','').replace('\n','%0A'); print('::error::'+t)"
             exit 1
