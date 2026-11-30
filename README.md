@@ -10,14 +10,17 @@ Circle anything on your screen, then search for it or translate it right where i
 Grab the APK from the [latest release](https://github.com/fuzzyfly0/SearchAndTranslate/releases/latest) (`arm64-v8a`).
 
 <p>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="Circle what you want" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="24%" alt="Search it with Google, Bing or TinEye" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="24%" alt="Translate it in place, offline" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="24%" alt="All settings on one page" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="19%" alt="Circle what you want" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="19%" alt="Search it on the web" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="19%" alt="Translate it in place" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="19%" alt="Select and copy any text" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="19%" alt="All settings on one page" />
 </p>
 
 Trigger it → the screen freezes → circle an area (or use the whole screen) → **Search** opens the
 results of each engine in a sheet, **Translate** draws the translation over the original text.
+Any text on the frozen screen can also be selected right away (on-device text recognition): tap a
+word, drag the handles, then **Copy**, **Share** or **Web search** it.
 Text recognition and translation run on the phone; language packs are downloaded once.
 
 ## Triggering it
@@ -37,6 +40,8 @@ Text recognition and translation run on the phone; language packs are downloaded
   role the overlay opens as an activity.
 - Search: the circled area is posted directly to Google Lens, Bing Visual Search or TinEye, each in
   its own `WebView` tab. Cookies are cleared for every overlay; only the cookie-banner choice is kept.
+- Select text: as soon as the overlay opens, PaddleOCR recognizes the text on the frozen screen;
+  tapped words get selection handles and a Copy / Share / Web search bar.
 - Translate: PaddleOCR text recognition and Bergamot translation models, run through a Rust library
   (`OCR-translation/src/main/bindings`) from the offline Translator app.
 
