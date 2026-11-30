@@ -158,6 +158,20 @@ class OverlayUI(
             // Host app mode: a bottom sheet like the share sheet, full width from the bottom
             // edge, as high as the share sheet (77 %), sliding up; the nav bar inset pads its list.
             val sheetH = (dm.heightPixels * 0.77f).toInt()
+            // Pulled up it grows to just below the status bar, like the share sheet.
+            val fullH = dm.heightPixels - OverlayInsets.topInset(windowManager, serviceContext.resources)
+            OverlayChromeFactory.sheetHeights[view] = sheetH to Math.max(sheetH, fullH)
+            OverlayChromeFactory.sheetResizer = { v, h ->
+              val lp = v.layoutParams
+              if (lp != null) {
+                lp.height = h
+                if (container != null) {
+                  v.layoutParams = lp
+                } else {
+                  runCatching { windowManager.updateViewLayout(v, lp) }
+                }
+              }
+            }
             view.setPadding(0, 0, 0, OverlayInsets.bottomInset(windowManager, serviceContext.resources))
             val sheetLp =
               if (container != null) {

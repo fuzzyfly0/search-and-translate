@@ -97,6 +97,13 @@ object OverlayChromeFactory {
     android.graphics.Typeface.create(family?.takeIf { it.isNotBlank() } ?: "sans-serif", android.graphics.Typeface.NORMAL)
   }
 
+  /**
+   * Language sheet heights (resting, fully pulled up) and how to resize it, set by the
+   * host that adds it (its window or container decides how a size change is applied).
+   */
+  val sheetHeights = java.util.WeakHashMap<View, Pair<Int, Int>>()
+  var sheetResizer: ((View, Int) -> Unit)? = null
+
   /** Told whether the language sheet (or another menu) is open. */
   @Volatile
   var hostMenuShownListener: ((Boolean) -> Unit)? = null
@@ -915,26 +922,47 @@ object OverlayChromeFactory {
                 },
                 FrameLayout.LayoutParams(dpToPx(68), dpToPx(4)).apply { gravity = Gravity.CENTER },
               )
-              // The sheet follows the finger; let go past a quarter of its height (or after
-              // a quick flick) and it slides out and closes, otherwise it snaps back.
-              // Like the share sheet: the release keeps the finger's speed (velocity-based
-              // duration, decelerating), instead of a fixed-length animation.
+              // Like the share sheet: pull it up and it grows to just below the status bar
+              // (its list stays fully reachable: the height changes, it doesn't move); pull
+              // it down and it shrinks back, then follows the finger out and closes past a
+              // quarter of its resting height or after a quick flick. The release keeps the
+              // finger's speed (velocity-based duration, decelerating).
               var downY = 0f
-              var startTy = 0f
+              var startV = 0f
               var tracker: android.view.VelocityTracker? = null
+              var settle: android.animation.ValueAnimator? = null
+              // v < 0: grown by -v above the resting height; v > 0: moved down by v.
+              fun heightsOf(sheet: View): Pair<Int, Int> =
+                sheetHeights[sheet] ?: (sheet.height to sheet.height)
+              fun positionOf(sheet: View): Float {
+                val (restH, _) = heightsOf(sheet)
+                return if (sheet.translationY > 0f) sheet.translationY else -(sheet.height - restH).toFloat()
+              }
+              fun applyPosition(sheet: View, v: Float) {
+                val (restH, fullH) = heightsOf(sheet)
+                if (v < 0f) {
+                  val h = restH + Math.min(-v, (fullH - restH).toFloat()).toInt()
+                  sheet.translationY = 0f
+                  if (sheet.height != h) sheetResizer?.invoke(sheet, h)
+                } else {
+                  if (sheet.height != restH) sheetResizer?.invoke(sheet, restH)
+                  sheet.translationY = v
+                }
+              }
               setOnTouchListener { _, e ->
                 val sheet = parent as? View ?: return@setOnTouchListener false
                 when (e.actionMasked) {
                   android.view.MotionEvent.ACTION_DOWN -> {
                     sheet.animate().cancel()
+                    settle?.cancel()
                     downY = e.rawY
-                    startTy = sheet.translationY
+                    startV = positionOf(sheet)
                     tracker?.recycle()
                     tracker = android.view.VelocityTracker.obtain().also { it.addMovement(e) }
                   }
                   android.view.MotionEvent.ACTION_MOVE -> {
                     tracker?.addMovement(e)
-                    sheet.translationY = (startTy + e.rawY - downY).coerceAtLeast(0f)
+                    applyPosition(sheet, startV + e.rawY - downY)
                   }
                   android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
                     val vt = tracker
@@ -943,18 +971,36 @@ object OverlayChromeFactory {
                     val vy = vt?.yVelocity ?: 0f // px/s, positive = down
                     vt?.recycle()
                     tracker = null
-                    val h = sheet.height.toFloat()
-                    val ty = sheet.translationY
+                    val (restH, fullH) = heightsOf(sheet)
+                    val v = startV + e.rawY - downY
+                    val expanded = -(fullH - restH).toFloat()
                     val minFling = dpToPx(600).toFloat()
-                    val close = vy > minFling || (ty > h / 4f && vy > -minFling)
-                    val target = if (close) h else 0f
-                    val distance = Math.abs(target - ty)
+                    val target =
+                      when {
+                        vy < -minFling -> expanded
+                        vy > minFling -> if (v < 0f) 0f else restH.toFloat()
+                        v > restH / 4f -> restH.toFloat()
+                        v < expanded / 2f -> expanded
+                        else -> 0f
+                      }
+                    val close = target >= restH.toFloat() && target > 0f
+                    val distance = Math.abs(target - v)
                     val speed = Math.max(Math.abs(vy), dpToPx(1500).toFloat())
                     val duration = (distance / speed * 1000f).toLong().coerceIn(80L, 250L)
-                    sheet.animate().translationY(target).setDuration(duration)
-                      .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
-                      .withEndAction { if (close) onClose() }
-                      .start()
+                    settle =
+                      android.animation.ValueAnimator.ofFloat(v, target).apply {
+                        this.duration = duration
+                        interpolator = android.view.animation.DecelerateInterpolator(1.5f)
+                        addUpdateListener { applyPosition(sheet, it.animatedValue as Float) }
+                        addListener(
+                          object : android.animation.AnimatorListenerAdapter() {
+                            override fun onAnimationEnd(animation: android.animation.Animator) {
+                              if (close) onClose()
+                            }
+                          },
+                        )
+                        start()
+                      }
                   }
                 }
                 true
