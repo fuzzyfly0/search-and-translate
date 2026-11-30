@@ -823,18 +823,28 @@ fun SearchAndTranslateScreen(
             isTranslatorMode = false
             restoreCircle()
         }
+        // The translated cutout stays clear of the corner brackets (12 px stroke on the
+        // area's edge): a few px smaller, with corners concentric with the bracket arcs.
+        val scale = bmp.width.toFloat() / (if (canvasSizePx.width > 0) canvasSizePx.width else bmp.width)
+        val insetPx = (TRANSLATE_CUTOUT_INSET_PX * scale).toInt()
+        val cutout = android.graphics.Rect(region).apply {
+            if (width() > 4 * insetPx && height() > 4 * insetPx) inset(insetPx, insetPx)
+        }
+        val bracketRadius = minOf(48f, minOf(region.width(), region.height()) / scale / 2f)
+        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostCutoutCornerPx =
+            (bracketRadius - TRANSLATE_CUTOUT_INSET_PX).toInt().coerceAtLeast(0)
         val translatorService = a11yTranslator()
         if (translatorService != null) {
             isTranslatorMode = true
             if (translatorService.translateCapturedScreen(
-                    bmp, TRANSLATE_HIDE_DELAY_MS, onClosed = onClosed, region = region
+                    bmp, TRANSLATE_HIDE_DELAY_MS, onClosed = onClosed, region = cutout
                 )
             ) return true
             isTranslatorMode = false
         }
         isTranslatorMode = true
         val started = com.fuzzyfly0.searchandtranslate.AssistantTranslateOverlay.start(
-            bmp, TRANSLATE_HIDE_DELAY_MS, region = region, onClosed = onClosed
+            bmp, TRANSLATE_HIDE_DELAY_MS, region = cutout, onClosed = onClosed
         )
         if (!started) {
             isTranslatorMode = false
@@ -864,6 +874,7 @@ fun SearchAndTranslateScreen(
     /** Translates the whole [bmp] with the translator overlay; close/back returns here. */
     fun startFullTranslate(bmp: Bitmap) {
         translatedRegion = null
+        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostCutoutCornerPx = 0
         dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostCloseFramed = false
         if (pendingChoiceRegion != null) saveCircle(selectionRect, pendingChoiceRegion)
         pendingChoiceRegion = null
@@ -2206,6 +2217,9 @@ private val shareSheetMediumFontFamily = androidx.compose.ui.text.font.FontFamil
         dev.davidv.translator.overlayChrome.OverlayChromeFactory.shareSheetTypeface, 500, false,
     )
 )
+
+/** Screen px a translated circled area keeps clear of its brackets (half the stroke + gap). */
+private const val TRANSLATE_CUTOUT_INSET_PX = 10
 
 /** Fill of the overlay's bottom pill: Circle to Share's dark grey, slightly see-through. */
 private val OverlayPillColor = Color(0xCC2B2B2B)
