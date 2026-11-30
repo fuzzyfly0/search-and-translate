@@ -367,9 +367,20 @@ class TranslatorOverlayBridge(
   }
 
   override fun swapLanguages() {
-    val oldSource = forcedSourceLanguage ?: return
     val oldTarget = forcedTargetLanguage ?: langStateManager.languageByCode(settingsManager.settings.value.defaultTargetLanguageCode) ?: return
-    if (!langStateManager.canSwapLanguages(oldSource, oldTarget)) return
+    // Auto source with nothing detected: swap with the phone's language (Auto -> English
+    // becomes English -> German on a German phone); if that is the target too, pick one.
+    val oldSource = forcedSourceLanguage
+      ?: langStateManager.languageByCode(java.util.Locale.getDefault().language)
+        ?.takeIf { it.code != oldTarget.code }
+      ?: run {
+        showLanguagePicker(true)
+        return
+      }
+    if (!langStateManager.canSwapLanguages(oldSource, oldTarget)) {
+      ui.showOverlayMessage("${oldTarget.shortDisplayName} → ${oldSource.shortDisplayName}: language pack not installed")
+      return
+    }
     isAutoSource = false
     forcedSourceLanguage = oldTarget
     forcedTargetLanguage = oldSource
