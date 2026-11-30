@@ -457,16 +457,17 @@ class TranslatorOverlayBridge(
       return
     }
 
-    // Lasso translate: re-translate the same area of the frozen capture (language
-    // change / refresh) instead of capturing the live screen.
-    val pinned = pinnedRegion
+    // Frozen capture (the overlay's screenshot, whole screen or a circled area): a
+    // language change / refresh re-translates that capture instead of the live screen.
+    // A live capture would also catch the language sheet while it slides out.
     val provided = providedScreenshot
-    if (pinned != null && provided != null) {
+    if (provided != null) {
       ui.dismissMenu()
-      val cropped = cropToRegion(provided, pinned) ?: return
+      val region = pinnedRegion ?: fullCaptureRegion()
+      val cropped = cropToRegion(provided, region) ?: return
       surfaceState.regions.value = null
-      ui.showScanOverlay(surfaceState, pinned)
-      serviceScope.launch { translateRegionBitmap(cropped, pinned) }
+      ui.showScanOverlay(surfaceState, region)
+      serviceScope.launch { translateRegionBitmap(cropped, region) }
       return
     }
 
