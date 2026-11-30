@@ -7,14 +7,14 @@ Categories:
   - Translation & Dictionary
 License: GPL-3.0-or-later
 AuthorName: fuzzyfly0
-SourceCode: https://github.com/fuzzyfly0/SearchAndTranslate
-IssueTracker: https://github.com/fuzzyfly0/SearchAndTranslate/issues
-Changelog: https://github.com/fuzzyfly0/SearchAndTranslate/releases
+SourceCode: https://github.com/fuzzyfly0/search-and-translate
+IssueTracker: https://github.com/fuzzyfly0/search-and-translate/issues
+Changelog: https://github.com/fuzzyfly0/search-and-translate/releases
 
 AutoName: Search & Translate
 
 RepoType: git
-Repo: https://github.com/fuzzyfly0/SearchAndTranslate
+Repo: https://github.com/fuzzyfly0/search-and-translate
 
 Builds:
   - versionName: 0.7.1

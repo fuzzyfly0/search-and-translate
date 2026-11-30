@@ -157,7 +157,7 @@ private fun LicensesScreen(onBack: () -> Unit) {
                 modifier = Modifier.padding(top = 4.dp),
             )
             OutlinedButton(
-                onClick = { openUrl(context, "https://github.com/fuzzyfly0/SearchAndTranslate") },
+                onClick = { openUrl(context, "https://github.com/fuzzyfly0/search-and-translate") },
                 modifier = Modifier.padding(top = 8.dp),
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
             ) {

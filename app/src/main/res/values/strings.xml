@@ -264,7 +264,7 @@
     <string name="section_behavior">BEHAVIOR</string>
     <string name="about_version">Version</string>
     <string name="about_source_code">Source code</string>
-    <string name="about_source_subtitle">github.com/fuzzyfly0/SearchAndTranslate</string>
+    <string name="about_source_subtitle">github.com/fuzzyfly0/search-and-translate</string>
     <string name="about_licenses">Open-source licenses</string>
     <string name="about_licenses_subtitle">Third-party components and their licenses</string>
     <string name="wizard_title">Grant permissions to get started</string>

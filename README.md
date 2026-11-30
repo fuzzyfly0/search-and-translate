@@ -3,11 +3,11 @@
 > [!WARNING]
 > **Built with AI/LLM assistance.** Most of the code was written with an AI coding assistant and
 > then tested on a real phone. Expect rough edges, and please report what you find in the
-> [issues](https://github.com/fuzzyfly0/SearchAndTranslate/issues).
+> [issues](https://github.com/fuzzyfly0/search-and-translate/issues).
 
 Circle anything on your screen, then search for it or translate it right where it is.
 
-Grab the APK from the [latest release](https://github.com/fuzzyfly0/SearchAndTranslate/releases/latest) (`arm64-v8a`).
+Grab the APK from the [latest release](https://github.com/fuzzyfly0/search-and-translate/releases/latest) (`arm64-v8a`).
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="19%" alt="Circle what you want" />
