@@ -1513,7 +1513,9 @@ fun SearchAndTranslateScreen(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        // As around the share sheet's buttons: 16dp above (from the handle),
+                        // 13dp below, 10dp at the sides, 8dp between.
+                        .padding(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 13.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
