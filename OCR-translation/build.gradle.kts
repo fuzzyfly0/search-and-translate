@@ -254,6 +254,9 @@ val abiToBindingsTask =
                     environment("ANDROID_ABI", abi)
                     environment("ANDROID_PLATFORM", "android-$bindingsAndroidApi")
                     environment("CMAKE_GENERATOR", "Ninja")
+                    // CMake 4 rejects dependencies (sentencepiece in slimt) that still declare
+                    // cmake_minimum_required < 3.5; older CMake ignores this.
+                    environment("CMAKE_POLICY_VERSION_MINIMUM", "3.5")
                     commandLine(
                         "cargo",
                         "ndk",
