@@ -88,6 +88,29 @@ private fun copyToClipboard(
   clipboard.setPrimaryClip(ClipData.newPlainText("Selection", text))
 }
 
+/** Copy / Share / Web search for selected text, shared by the floating bar and host buttons. */
+object SelectionTextActions {
+  fun copy(context: Context, text: String) = copyToClipboard(context, text)
+
+  fun share(context: Context, text: String) {
+    val intent =
+      Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+      }
+    context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+  }
+
+  fun webSearch(context: Context, text: String) {
+    val intent =
+      Intent(Intent.ACTION_WEB_SEARCH).apply {
+        putExtra(SearchManager.QUERY, text)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+    runCatching { context.startActivity(intent) }
+  }
+}
+
 private const val MENU_COPY = 1
 private const val MENU_SHARE = 2
 private const val MENU_SEARCH = 3
@@ -182,6 +205,10 @@ fun WordSelectionOverlay(
   modifier: Modifier = Modifier,
   onSelectionChanged: (Boolean) -> Unit = {},
   clearSelectionSignal: Int = 0,
+  // false: no floating Copy / Share / Web search bar; the host shows its own buttons
+  // and gets the selected text through [onSelectedTextChanged].
+  showActionBar: Boolean = true,
+  onSelectedTextChanged: (String) -> Unit = {},
 ) {
   val context = LocalContext.current
   val view = LocalView.current
@@ -226,12 +253,13 @@ fun WordSelectionOverlay(
       if (s != null && e != null) selectionResolve(words, s.toUInt(), e.toUInt()) else null
     }
   val selectedText = rememberUpdatedState(selection?.text ?: "")
+  LaunchedEffect(selection?.text) { onSelectedTextChanged(selection?.text ?: "") }
   val rectState = rememberUpdatedState(contentRect)
 
   // Drive the floating action bar: present while there's a selection and no active drag.
   var actionMode by remember { mutableStateOf<ActionMode?>(null) }
   LaunchedEffect(hasSelection, dragging, selStart, selEnd) {
-    if (hasSelection && !dragging) {
+    if (showActionBar && hasSelection && !dragging) {
       if (actionMode == null) {
         actionMode =
           view.startActionMode(

@@ -100,6 +100,7 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Send
@@ -700,6 +701,8 @@ fun SearchAndTranslateScreen(
     // Bumped to force the word overlay to drop its selection — text selection and a drawn
     // circle are mutually exclusive, so completing a circle clears any active selection.
     var wordSelectionClearSignal by remember { mutableStateOf(0) }
+    // Text of the current word selection, for the pill's Share / Web search / Copy.
+    var selectedWordsText by remember { mutableStateOf("") }
 
     // Circle-draw gesture handlers, shared by the drag-detector wrapper above the drawing
     // layer (see "Circle-draw gestures" below). Plain drags draw; handle grabs and taps are
@@ -1377,6 +1380,10 @@ fun SearchAndTranslateScreen(
             if (a11yTranslator()?.dismissTranslatePicker() == true ||
                 com.fuzzyfly0.searchandtranslate.AssistantTranslateOverlay.dismissPicker()
             ) return@BackHandler
+            // Selecting text in the translation: Back only ends the selection.
+            if (a11yTranslator()?.exitTranslateSelect() == true ||
+                com.fuzzyfly0.searchandtranslate.AssistantTranslateOverlay.exitSelect()
+            ) return@BackHandler
             // Only the translate pill animates out; the translation then goes at once.
             val service = a11yTranslator()
             if (service != null) {
@@ -1420,12 +1427,14 @@ fun SearchAndTranslateScreen(
         val service = a11yTranslator()
         val inWindow = com.fuzzyfly0.searchandtranslate.AssistantTranslateOverlay
         val pickerOpen = if (service != null) service.isTranslatePickerShowing() else inWindow.isPickerShowing()
+        // Selecting text: the gesture only ends the selection, the translation stays.
+        val selecting = if (service != null) service.isTranslateSelecting() else inWindow.isSelecting()
         try {
             var hidden = false
             progress.collect {
                 // The language sheet stays still during the gesture, like the share sheet,
                 // and slides out on Back (only the sheet closes).
-                if (!pickerOpen && service != null && !hidden) {
+                if (!pickerOpen && !selecting && service != null && !hidden) {
                     hidden = true
                     service.setTranslatorGestureAlpha(0f)
                 }
@@ -1434,9 +1443,13 @@ fun SearchAndTranslateScreen(
                 if (service != null) service.dismissTranslatePicker() else inWindow.dismissPicker()
                 return@PredictiveBackHandler
             }
+            if (selecting) {
+                if (service != null) service.exitTranslateSelect() else inWindow.exitSelect()
+                return@PredictiveBackHandler
+            }
             if (service != null) service.closeTranslateOverlayAnimated() else inWindow.closeAnimated()
         } catch (e: java.util.concurrent.CancellationException) {
-            if (!pickerOpen) service?.setTranslatorGestureAlpha(1f)
+            if (!pickerOpen && !selecting) service?.setTranslatorGestureAlpha(1f)
             throw e
         }
     }
@@ -1875,6 +1888,10 @@ fun SearchAndTranslateScreen(
                                     }
                                 },
                                 clearSelectionSignal = wordSelectionClearSignal,
+                                // The pill shows the actions instead of a floating bar, whose
+                                // own Back handling could close the whole overlay.
+                                showActionBar = false,
+                                onSelectedTextChanged = { selectedWordsText = it },
                             )
                         } else if (!instantOcrDone) {
                             instantRegions?.let { regions ->
@@ -1913,7 +1930,7 @@ fun SearchAndTranslateScreen(
 
             // 5. Bottom Bar — Material 3 Expressive two-row card
             androidx.compose.animation.AnimatedVisibility(
-                visible = isUIVisible && !wordSelected && !(isTranslatorMode && translateToolbarShown),
+                visible = isUIVisible && !(isTranslatorMode && translateToolbarShown),
                 // Handing over to / back from the translate toolbar in the same place:
                 // no movement, the buttons cross-fade instead.
                 enter = if (isTranslatorMode || pillHandover) androidx.compose.animation.EnterTransition.None else slideInVertically(
@@ -1997,6 +2014,50 @@ fun SearchAndTranslateScreen(
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.Top
                         ) {
+                            // Selected text: the pill acts on the text, like Circle to Share;
+                            // the framed X drops the selection (same as Back).
+                            if (wordSelected) {
+                                BottomBarButton(stringResource(R.string.label_share), { Icon(Icons.Default.Share, null) }) {
+                                    // Through the overlay host, like Share for an area: the overlay
+                                    // comes back when the share sheet is cancelled.
+                                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(android.content.Intent.EXTRA_TEXT, selectedWordsText)
+                                    }
+                                    val chooser = android.content.Intent.createChooser(send, null)
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    val host = overlayHost
+                                    if (host != null) host.startChooser(chooser)
+                                    else dev.davidv.translator.ui.components.SelectionTextActions.share(context, selectedWordsText)
+                                }
+                                BottomBarButton(
+                                    stringResource(R.string.label_web_search),
+                                    { Icon(com.fuzzyfly0.searchandtranslate.ui.AppIcons.Search, null) },
+                                ) {
+                                    val search = android.content.Intent(android.content.Intent.ACTION_WEB_SEARCH)
+                                        .putExtra(android.app.SearchManager.QUERY, selectedWordsText)
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    val host = overlayHost
+                                    // As a chooser through the host: Back from "Complete action
+                                    // using" brings the overlay back instead of closing it.
+                                    if (host != null) host.startChooser(
+                                        android.content.Intent.createChooser(search, null)
+                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                    else dev.davidv.translator.ui.components.SelectionTextActions.webSearch(context, selectedWordsText)
+                                }
+                                BottomBarButton(
+                                    stringResource(R.string.label_copy),
+                                    { Icon(Icons.Default.ContentCopy, null) },
+                                ) {
+                                    dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
+                                    wordSelectionClearSignal++
+                                }
+                                BottomBarButton(stringResource(R.string.cd_close), { Icon(Icons.Default.Close, null) }, framed = true) {
+                                    wordSelectionClearSignal++
+                                }
+                                return@Row
+                            }
                             // Share: the circled area or the whole screen.
                             BottomBarButton(stringResource(R.string.label_share), { Icon(Icons.Default.Share, null) }) {
                                 shareSelection()

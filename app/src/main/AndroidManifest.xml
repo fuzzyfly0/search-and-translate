@@ -172,25 +172,6 @@
             android:taskAffinity=""
             android:launchMode="standard" />
 
-        <activity
-            android:name=".TileTriggerActivity"
-            android:exported="false"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"
-            android:excludeFromRecents="true"
-            android:taskAffinity=""
-            android:launchMode="singleInstance" />
-
-        <service
-            android:name=".SearchAndTranslateTileService"
-            android:exported="true"
-            android:icon="@drawable/ic_qs_search_and_translate"
-            android:label="@string/qs_tile_label"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
-
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -206,6 +187,14 @@
         <!-- Translator module service: hidden so only this app appears in system settings -->
         <service
             android:name="dev.davidv.translator.accessibilityOverlay.TranslatorAccessibilityService"
+            tools:node="remove" />
+
+        <!-- No Quick Settings tiles: the translator module's tiles are dropped too -->
+        <service
+            android:name="dev.davidv.translator.QuickTranslateTileService"
+            tools:node="remove" />
+        <service
+            android:name="dev.davidv.translator.screenTranslate.LiveScreenTileService"
             tools:node="remove" />
 
     </application>

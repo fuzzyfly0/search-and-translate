@@ -1671,6 +1671,10 @@ class SearchAndTranslateAccessibilityService : AccessibilityService() {
 
     fun isTranslatePickerShowing(): Boolean = translatorBridge?.isMenuShowing() ?: false
 
+    fun isTranslateSelecting(): Boolean = translatorBridge?.isSelectModeActive() ?: false
+
+    fun exitTranslateSelect(): Boolean = translatorBridge?.exitSelectModeIfActive() ?: false
+
     /** Dismisses the translator overlay if active, notifying its return callback. */
     fun closeTranslateOverlay() {
         translatorBridge?.deactivate()

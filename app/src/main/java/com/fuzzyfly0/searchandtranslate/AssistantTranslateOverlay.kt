@@ -52,4 +52,8 @@ object AssistantTranslateOverlay {
   fun dismissPicker(): Boolean = bridge?.dismissMenuIfShowing() ?: false
 
   fun isPickerShowing(): Boolean = bridge?.isMenuShowing() ?: false
+
+  fun isSelecting(): Boolean = bridge?.isSelectModeActive() ?: false
+
+  fun exitSelect(): Boolean = bridge?.exitSelectModeIfActive() ?: false
 }

@@ -484,7 +484,6 @@ fun WobbleHomeScreen(
                         R.string.how_to_open_assistant,
                         R.string.how_to_open_status_bar,
                         R.string.how_to_open_shortcut,
-                        R.string.how_to_open_tile,
                         R.string.how_to_open_overlay,
                     ).forEach { SectionText("\u2022 " + stringResource(it)) }
                     Spacer(modifier = Modifier.height(8.dp))
