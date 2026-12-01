@@ -2018,13 +2018,28 @@ fun SearchAndTranslateScreen(
                             // the framed X drops the selection (same as Back).
                             if (wordSelected) {
                                 BottomBarButton(stringResource(R.string.label_share), { Icon(Icons.Default.Share, null) }) {
-                                    dev.davidv.translator.ui.components.SelectionTextActions.share(context, selectedWordsText)
+                                    // Through the overlay host, like Share for an area: the overlay
+                                    // comes back when the share sheet is cancelled.
+                                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(android.content.Intent.EXTRA_TEXT, selectedWordsText)
+                                    }
+                                    val chooser = android.content.Intent.createChooser(send, null)
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    val host = overlayHost
+                                    if (host != null) host.startChooser(chooser)
+                                    else dev.davidv.translator.ui.components.SelectionTextActions.share(context, selectedWordsText)
                                 }
                                 BottomBarButton(
                                     stringResource(R.string.label_web_search),
                                     { Icon(com.fuzzyfly0.searchandtranslate.ui.AppIcons.Search, null) },
                                 ) {
-                                    dev.davidv.translator.ui.components.SelectionTextActions.webSearch(context, selectedWordsText)
+                                    val search = android.content.Intent(android.content.Intent.ACTION_WEB_SEARCH)
+                                        .putExtra(android.app.SearchManager.QUERY, selectedWordsText)
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    val host = overlayHost
+                                    if (host != null) host.startExternal(search, returnHere = false)
+                                    else dev.davidv.translator.ui.components.SelectionTextActions.webSearch(context, selectedWordsText)
                                 }
                                 BottomBarButton(
                                     stringResource(R.string.label_copy),
