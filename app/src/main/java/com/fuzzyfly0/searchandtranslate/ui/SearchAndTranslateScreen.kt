@@ -2038,7 +2038,12 @@ fun SearchAndTranslateScreen(
                                         .putExtra(android.app.SearchManager.QUERY, selectedWordsText)
                                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                                     val host = overlayHost
-                                    if (host != null) host.startExternal(search, returnHere = false)
+                                    // As a chooser through the host: Back from "Complete action
+                                    // using" brings the overlay back instead of closing it.
+                                    if (host != null) host.startChooser(
+                                        android.content.Intent.createChooser(search, null)
+                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
                                     else dev.davidv.translator.ui.components.SelectionTextActions.webSearch(context, selectedWordsText)
                                 }
                                 BottomBarButton(
