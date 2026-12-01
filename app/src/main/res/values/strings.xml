@@ -240,7 +240,6 @@
     <string name="engine_tineye">TinEye</string>
 
     <!-- Quick Settings Tile -->
-    <string name="qs_tile_label">CTS</string>
 
     <!-- Triggers -->
     <string name="title_settings">Settings</string>
@@ -320,7 +319,6 @@
     <string name="how_to_open_assistant">Assistant: long-press Home or hold the gesture bar. Needs Digital assistant (Setup) with \"Use screenshot\" on.</string>
     <string name="how_to_open_status_bar">Double-tap the top of the screen (status bar). Needs Accessibility (Setup).</string>
     <string name="how_to_open_shortcut">Accessibility shortcut: the accessibility button or the volume keys, set in Android\'s accessibility settings.</string>
-    <string name="how_to_open_tile">Quick Settings tile: pull down the shade, tap edit and drag the \"Search &amp; Translate\" tile into your tiles.</string>
     <string name="how_to_open_overlay">Custom overlay: your own tap zones on the screen edges, below.</string>
     <string name="search_intro">What happens after you circle an area, and which engines show up as result tabs. The circled image goes straight to each engine, with nothing in between.</string>
     <string name="translator_intro">Text recognition and translation run on your phone, offline. Download a language pack once in the translator settings.</string>
