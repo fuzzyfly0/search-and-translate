@@ -17,9 +17,9 @@ RepoType: git
 Repo: https://github.com/fuzzyfly0/search-and-translate
 
 Builds:
-  - versionName: 0.7.2
-    versionCode: 102
-    commit: c2ebf5085a881e266993a15b07b28677023ecd39
+  - versionName: 0.8.0
+    versionCode: 112
+    commit: b8a16e748739ed0f46fe35edadc07b74120245ed
     subdir: app
     sudo:
       - apt-get update
@@ -40,5 +40,5 @@ AutoUpdateMode: Version
 UpdateCheckMode: Tags ^[\d.]+$
 VercodeOperation:
   - 10 * %c + 2
-CurrentVersion: 0.7.2
-CurrentVersionCode: 102
+CurrentVersion: 0.8.0
+CurrentVersionCode: 112
