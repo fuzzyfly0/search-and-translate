@@ -67,10 +67,13 @@ android {
         }
     }
 
-    // Ship the third-party license texts inside the APK (assets/).
+    // Ship the third-party license texts inside the APK (assets/), plus the app's own
+    // GPL-3.0 text taken from the root LICENSE (no second copy in the repository, so
+    // GitHub sees a single project license).
     sourceSets {
         getByName("main") {
             assets.srcDir("../third-party-licenses")
+            assets.srcDir(layout.buildDirectory.dir("generated/app-license"))
         }
     }
 
@@ -184,3 +187,10 @@ dependencies {
     implementation("androidx.webkit:webkit:1.9.0")
     implementation("com.google.code.gson:gson:2.10.1")
 }
+
+// The app's own license text as an asset (GPL-3.0.txt), copied from the root LICENSE.
+val copyAppLicense = tasks.register<Copy>("copyAppLicense") {
+    from(rootProject.file("LICENSE")) { rename { "GPL-3.0.txt" } }
+    into(layout.buildDirectory.dir("generated/app-license"))
+}
+tasks.named("preBuild") { dependsOn(copyAppLicense) }
