@@ -1377,6 +1377,10 @@ fun SearchAndTranslateScreen(
             if (a11yTranslator()?.dismissTranslatePicker() == true ||
                 com.fuzzyfly0.searchandtranslate.AssistantTranslateOverlay.dismissPicker()
             ) return@BackHandler
+            // Selecting text in the translation: Back only ends the selection.
+            if (a11yTranslator()?.exitTranslateSelect() == true ||
+                com.fuzzyfly0.searchandtranslate.AssistantTranslateOverlay.exitSelect()
+            ) return@BackHandler
             // Only the translate pill animates out; the translation then goes at once.
             val service = a11yTranslator()
             if (service != null) {
@@ -1420,12 +1424,14 @@ fun SearchAndTranslateScreen(
         val service = a11yTranslator()
         val inWindow = com.fuzzyfly0.searchandtranslate.AssistantTranslateOverlay
         val pickerOpen = if (service != null) service.isTranslatePickerShowing() else inWindow.isPickerShowing()
+        // Selecting text: the gesture only ends the selection, the translation stays.
+        val selecting = if (service != null) service.isTranslateSelecting() else inWindow.isSelecting()
         try {
             var hidden = false
             progress.collect {
                 // The language sheet stays still during the gesture, like the share sheet,
                 // and slides out on Back (only the sheet closes).
-                if (!pickerOpen && service != null && !hidden) {
+                if (!pickerOpen && !selecting && service != null && !hidden) {
                     hidden = true
                     service.setTranslatorGestureAlpha(0f)
                 }
@@ -1434,9 +1440,13 @@ fun SearchAndTranslateScreen(
                 if (service != null) service.dismissTranslatePicker() else inWindow.dismissPicker()
                 return@PredictiveBackHandler
             }
+            if (selecting) {
+                if (service != null) service.exitTranslateSelect() else inWindow.exitSelect()
+                return@PredictiveBackHandler
+            }
             if (service != null) service.closeTranslateOverlayAnimated() else inWindow.closeAnimated()
         } catch (e: java.util.concurrent.CancellationException) {
-            if (!pickerOpen) service?.setTranslatorGestureAlpha(1f)
+            if (!pickerOpen && !selecting) service?.setTranslatorGestureAlpha(1f)
             throw e
         }
     }

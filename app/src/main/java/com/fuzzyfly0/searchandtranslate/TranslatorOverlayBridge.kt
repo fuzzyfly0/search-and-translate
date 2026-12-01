@@ -335,6 +335,16 @@ class TranslatorOverlayBridge(
     }
   }
 
+  /** Text selection mode is open (selectable words over the translation). */
+  fun isSelectModeActive(): Boolean = selectMode
+
+  /** Back while selecting text: leave the selection, keep the translation. */
+  fun exitSelectModeIfActive(): Boolean {
+    if (!selectMode) return false
+    exitSelectMode()
+    return true
+  }
+
   private fun exitSelectMode() {
     selectMode = false
     showingOriginal = false
