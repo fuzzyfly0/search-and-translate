@@ -100,6 +100,7 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Send
@@ -700,6 +701,8 @@ fun SearchAndTranslateScreen(
     // Bumped to force the word overlay to drop its selection — text selection and a drawn
     // circle are mutually exclusive, so completing a circle clears any active selection.
     var wordSelectionClearSignal by remember { mutableStateOf(0) }
+    // Text of the current word selection, for the pill's Share / Web search / Copy.
+    var selectedWordsText by remember { mutableStateOf("") }
 
     // Circle-draw gesture handlers, shared by the drag-detector wrapper above the drawing
     // layer (see "Circle-draw gestures" below). Plain drags draw; handle grabs and taps are
@@ -1885,6 +1888,10 @@ fun SearchAndTranslateScreen(
                                     }
                                 },
                                 clearSelectionSignal = wordSelectionClearSignal,
+                                // The pill shows the actions instead of a floating bar, whose
+                                // own Back handling could close the whole overlay.
+                                showActionBar = false,
+                                onSelectedTextChanged = { selectedWordsText = it },
                             )
                         } else if (!instantOcrDone) {
                             instantRegions?.let { regions ->
@@ -1923,7 +1930,7 @@ fun SearchAndTranslateScreen(
 
             // 5. Bottom Bar — Material 3 Expressive two-row card
             androidx.compose.animation.AnimatedVisibility(
-                visible = isUIVisible && !wordSelected && !(isTranslatorMode && translateToolbarShown),
+                visible = isUIVisible && !(isTranslatorMode && translateToolbarShown),
                 // Handing over to / back from the translate toolbar in the same place:
                 // no movement, the buttons cross-fade instead.
                 enter = if (isTranslatorMode || pillHandover) androidx.compose.animation.EnterTransition.None else slideInVertically(
@@ -2007,6 +2014,30 @@ fun SearchAndTranslateScreen(
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.Top
                         ) {
+                            // Selected text: the pill acts on the text, like Circle to Share;
+                            // the framed X drops the selection (same as Back).
+                            if (wordSelected) {
+                                BottomBarButton(stringResource(R.string.label_share), { Icon(Icons.Default.Share, null) }) {
+                                    dev.davidv.translator.ui.components.SelectionTextActions.share(context, selectedWordsText)
+                                }
+                                BottomBarButton(
+                                    stringResource(R.string.label_web_search),
+                                    { Icon(com.fuzzyfly0.searchandtranslate.ui.AppIcons.Search, null) },
+                                ) {
+                                    dev.davidv.translator.ui.components.SelectionTextActions.webSearch(context, selectedWordsText)
+                                }
+                                BottomBarButton(
+                                    stringResource(R.string.label_copy),
+                                    { Icon(Icons.Default.ContentCopy, null) },
+                                ) {
+                                    dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
+                                    wordSelectionClearSignal++
+                                }
+                                BottomBarButton(stringResource(R.string.cd_close), { Icon(Icons.Default.Close, null) }, framed = true) {
+                                    wordSelectionClearSignal++
+                                }
+                                return@Row
+                            }
                             // Share: the circled area or the whole screen.
                             BottomBarButton(stringResource(R.string.label_share), { Icon(Icons.Default.Share, null) }) {
                                 shareSelection()

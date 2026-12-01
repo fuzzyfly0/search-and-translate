@@ -88,6 +88,8 @@
     <string name="label_camera">Live cam</string>
     <string name="toast_image_load_failed">Unable to load that image</string>
     <string name="label_share">Share</string>
+    <string name="label_web_search">Web search</string>
+    <string name="label_copy">Copy</string>
     <string name="label_open_app">Open: %1$s</string>
 
     <!-- Menu Items -->
