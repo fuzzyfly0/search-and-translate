@@ -142,8 +142,10 @@ class LanguageStateManager(
   fun refreshLanguageAvailability() {
     _languageState.value = _languageState.value.copy(isChecking = true)
     scope.launch {
+      // The cached catalog is reopened whenever downloads or deletes change it;
+      // reopening it here on every overlay start leaked a warm OCR engine per open.
       val catalog =
-        withContext(Dispatchers.IO) { filePathManager.reloadCatalog() } ?: run {
+        withContext(Dispatchers.IO) { filePathManager.loadCatalog() } ?: run {
           _languageState.value = _languageState.value.copy(isChecking = false)
           return@launch
         }

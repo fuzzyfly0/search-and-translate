@@ -20,6 +20,7 @@ class FilePathManager(
   // FilePathManager owns the current cached snapshot reference and swaps it on reload.
   private var cachedCatalog: LanguageCatalog? = null
   private var cachedCatalogBaseDir: String? = null
+  private var cachedCatalogGeneration = -1
 
   // Bundled-OCR seeding runs once per install on a background thread; catalog loads
   // wait for it (with a timeout) so a fresh install can detect text offline.
@@ -28,6 +29,13 @@ class FilePathManager(
 
   companion object {
     private const val TAG = "FilePathManager"
+
+    // Process-wide catalog generation: bumped whenever any instance reloads or
+    // invalidates (downloads, deletes), so every instance's cached catalog goes stale
+    // together. Each native catalog keeps its own warm OCR engine (hundreds of MB,
+    // freed only once the JVM collects the handle), so catalogs are reopened only on
+    // a real change, never just to re-check availability.
+    private val catalogGeneration = java.util.concurrent.atomic.AtomicInteger(0)
     private const val BUNDLED_OCR_ASSET_DIR = "ppocr"
     // v2: v1 wrote model files into same-named directories (broken layout); bumping
     // forces a repairing re-seed on devices that got the broken copy.
@@ -198,7 +206,9 @@ class FilePathManager(
     }
     val baseDirPath = currentBaseDir().absolutePath
     synchronized(catalogLock) {
-      cachedCatalog?.takeIf { cachedCatalogBaseDir == baseDirPath }?.let { return it }
+      cachedCatalog
+        ?.takeIf { cachedCatalogBaseDir == baseDirPath && cachedCatalogGeneration == catalogGeneration.get() }
+        ?.let { return it }
       val catalog = openCatalog(baseDirPath)
       replaceCachedCatalogLocked(catalog, baseDirPath)
       return catalog
@@ -207,6 +217,7 @@ class FilePathManager(
 
   fun reloadCatalog(): LanguageCatalog? =
     synchronized(catalogLock) {
+      catalogGeneration.incrementAndGet()
       val baseDirPath = currentBaseDir().absolutePath
       val catalog = openCatalog(baseDirPath)
       replaceCachedCatalogLocked(catalog, baseDirPath)
@@ -215,6 +226,7 @@ class FilePathManager(
 
   fun invalidateCatalog() {
     synchronized(catalogLock) {
+      catalogGeneration.incrementAndGet()
       replaceCachedCatalogLocked(null, null)
     }
   }
@@ -269,6 +281,7 @@ class FilePathManager(
     newCatalog: LanguageCatalog?,
     baseDirPath: String?,
   ) {
+    cachedCatalogGeneration = catalogGeneration.get()
     if (cachedCatalog === newCatalog && cachedCatalogBaseDir == baseDirPath) return
     cachedCatalog = newCatalog
     cachedCatalogBaseDir = baseDirPath
