@@ -1,0 +1,10 @@
+New
+• Selected text: the bottom bar shows Share, Web search, Copy and Close instead of a floating menu.
+
+Changed
+• Back with selected text only clears the selection, also in a translation.
+• Quick Settings tiles are removed.
+
+Fixed
+• Much lower memory use: the app no longer piles up text-recognition models (over 2 GB), which pushed other apps like the keyboard out of memory.
+• Share and Web search for selected text return to the overlay on Back.
