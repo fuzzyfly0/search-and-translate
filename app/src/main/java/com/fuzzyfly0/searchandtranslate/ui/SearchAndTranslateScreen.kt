@@ -2059,7 +2059,7 @@ fun SearchAndTranslateScreen(
                                             modifier = Modifier.graphicsLayer {
                                                 // The back side turns the other way, so it isn't mirrored.
                                                 rotationY = if (showCopy) angle - 180f else angle
-                                                cameraDistance = 12f * density
+                                                cameraDistance = 12f * this.density
                                             },
                                         )
                                     },
