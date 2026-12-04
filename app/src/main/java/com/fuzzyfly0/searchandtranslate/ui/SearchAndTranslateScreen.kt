@@ -2005,7 +2005,7 @@ fun SearchAndTranslateScreen(
                             onClick: () -> Unit
                         ) {
                             Box(
-                                // Five buttons with selected text: less space around each.
+                                // Four buttons with selected text (Share/Copy share one).
                                 modifier = Modifier.padding(horizontal = if (wordSelected) 3.dp else 6.dp).semantics { contentDescription = label },
                                 contentAlignment = Alignment.TopCenter
                             ) {
@@ -2038,7 +2038,20 @@ fun SearchAndTranslateScreen(
                             // Selected text: the pill acts on the text, like Circle to Share;
                             // the framed X drops the selection (same as Back).
                             if (wordSelected) {
-                                BottomBarButton(stringResource(R.string.label_share), { Icon(Icons.Default.Share, null) }) {
+                                // Share / Copy in one button's space: share icon, slash, copy icon.
+                                Box(modifier = Modifier.padding(horizontal = 3.dp)) {
+                                    Row(
+                                        modifier = Modifier.size(buttonSize),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                                .clip(CircleShape)
+                                                .clickable {
+                                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+
                                     // Through the overlay host, like Share for an area: the overlay
                                     // comes back when the share sheet is cancelled.
                                     val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
@@ -2050,6 +2063,25 @@ fun SearchAndTranslateScreen(
                                     val host = overlayHost
                                     if (host != null) host.startChooser(chooser)
                                     else dev.davidv.translator.ui.components.SelectionTextActions.share(context, selectedWordsText)
+                                                }
+                                                .semantics { contentDescription = context.getString(R.string.label_share) },
+                                            contentAlignment = Alignment.CenterEnd,
+                                        ) { Icon(Icons.Default.Share, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
+                                        Text("/", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, modifier = Modifier.padding(horizontal = 1.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                                .clip(CircleShape)
+                                                .clickable {
+                                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                                    // The selection stays after copying.
+                                                    dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
+                                                }
+                                                .semantics { contentDescription = context.getString(R.string.label_copy) },
+                                            contentAlignment = Alignment.CenterStart,
+                                        ) { Icon(Icons.Default.ContentCopy, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
+                                    }
                                 }
                                 BottomBarButton(
                                     stringResource(R.string.label_web_search),
@@ -2097,13 +2129,6 @@ fun SearchAndTranslateScreen(
                                         }
                                         startLassoTranslate(shot, region)
                                     }
-                                }
-                                BottomBarButton(
-                                    stringResource(R.string.label_copy),
-                                    { Icon(Icons.Default.ContentCopy, null) },
-                                ) {
-                                    // The selection stays after copying.
-                                    dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
                                 }
 
                                 BottomBarButton(stringResource(R.string.cd_close), { Icon(Icons.Default.Close, null) }, framed = true) {
