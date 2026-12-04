@@ -213,6 +213,9 @@ fun WordSelectionOverlay(
   onSelectionBoundsChanged: (android.graphics.Rect?) -> Unit = {},
   // Each new value selects every word.
   selectAllSignal: Int = 0,
+  // Taps the host handles itself (root-view coords), e.g. on its own buttons drawn over
+  // this overlay: they neither select nor clear words.
+  ignoreTapAt: (Offset) -> Boolean = { false },
 ) {
   val context = LocalContext.current
   val view = LocalView.current
@@ -416,7 +419,8 @@ fun WordSelectionOverlay(
                     val x = (layoutCoords?.localToRoot(down.position) ?: down.position).x
                     x < g.left || x > hostView.width - g.right
                   } == true
-              if (!moved && !(inEdgeGestureZone && wordAt(down.position) == null)) {
+              val rootDown = layoutCoords?.localToRoot(down.position) ?: down.position
+              if (!moved && !ignoreTapAt(rootDown) && !(inEdgeGestureZone && wordAt(down.position) == null)) {
                 val w = wordAt(down.position)
                 selStart = w
                 selEnd = w
