@@ -2099,8 +2099,8 @@ fun SearchAndTranslateScreen(
                                     stringResource(R.string.label_copy),
                                     { Icon(Icons.Default.ContentCopy, null) },
                                 ) {
+                                    // The selection stays after copying.
                                     dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
-                                    wordSelectionClearSignal++
                                 }
                                 BottomBarButton(
                                     stringResource(R.string.label_select_all),
