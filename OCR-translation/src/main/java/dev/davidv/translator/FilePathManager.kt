@@ -77,6 +77,9 @@ class FilePathManager(
       copyAssetTree(BUNDLED_OCR_ASSET_DIR, File(baseDir, BUNDLED_OCR_ASSET_DIR))
       marker.parentFile?.mkdirs()
       marker.writeText(BUNDLED_OCR_VERSION.toString())
+      // A catalog opened before the copy finished (app start doesn't wait) still sees
+      // the OCR packs as missing: make every instance reopen it.
+      catalogGeneration.incrementAndGet()
       Log.i(TAG, "Seeded bundled OCR assets into ${baseDir.absolutePath}")
     } catch (e: Exception) {
       Log.e(TAG, "Failed to seed bundled OCR assets", e)
