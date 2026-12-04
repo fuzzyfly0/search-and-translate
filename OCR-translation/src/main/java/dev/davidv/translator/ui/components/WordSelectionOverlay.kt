@@ -270,8 +270,11 @@ fun WordSelectionOverlay(
       },
     )
   }
+  // A signal value from before this overlay (re)appeared is old: only a new value counts,
+  // or coming back from a translation would select everything again.
+  val selectAllAtStart = remember { selectAllSignal }
   LaunchedEffect(selectAllSignal) {
-    if (selectAllSignal != 0 && words.isNotEmpty()) {
+    if (selectAllSignal != selectAllAtStart && words.isNotEmpty()) {
       selStart = 0
       selEnd = words.size - 1
     }
