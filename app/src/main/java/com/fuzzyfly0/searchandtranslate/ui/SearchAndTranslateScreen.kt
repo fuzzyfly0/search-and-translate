@@ -2038,23 +2038,20 @@ fun SearchAndTranslateScreen(
                             // Selected text: the pill acts on the text, like Circle to Share;
                             // the framed X drops the selection (same as Back).
                             if (wordSelected) {
-                                // Share opens the share sheet (which can copy too); its icon shows
-                                // both: share top left, a diagonal slash, copy bottom right.
+                                // Share opens the share sheet (which can copy too); its icon
+                                // alternates between share and copy with a plain cross-fade.
                                 BottomBarButton(
                                     stringResource(R.string.label_share),
                                     {
-                                        Box(Modifier.size(OverlayIconDp.dp)) {
-                                            Icon(Icons.Default.Share, null, modifier = Modifier.size(11.dp).align(Alignment.TopStart))
-                                            androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
-                                                drawLine(
-                                                    color = Color.White.copy(alpha = 0.7f),
-                                                    start = Offset(size.width * 0.78f, size.height * 0.2f),
-                                                    end = Offset(size.width * 0.22f, size.height * 0.8f),
-                                                    strokeWidth = 1.5.dp.toPx(),
-                                                    cap = StrokeCap.Round,
-                                                )
+                                        var showCopy by remember { mutableStateOf(false) }
+                                        LaunchedEffect(Unit) {
+                                            while (true) {
+                                                kotlinx.coroutines.delay(2000)
+                                                showCopy = !showCopy
                                             }
-                                            Icon(Icons.Default.ContentCopy, null, modifier = Modifier.size(11.dp).align(Alignment.BottomEnd))
+                                        }
+                                        androidx.compose.animation.Crossfade(targetState = showCopy, animationSpec = tween(400), label = "shareCopy") { copy ->
+                                            Icon(if (copy) Icons.Default.ContentCopy else Icons.Default.Share, null)
                                         }
                                     },
                                 ) {
