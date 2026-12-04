@@ -1847,9 +1847,9 @@ fun SearchAndTranslateScreen(
                     // translation instead (see below), so it can't cover them.
                     val selRect = selectionRect
                     if (selRect != null && !(isTranslatorMode && topLayer != null)) {
-                        // Activity: the translation (an overlay window above this screen)
-                        // covers the area exactly, so the brackets then sit just outside it.
-                        drawCircleBrackets(selRect, selectionAnim.value, if (isTranslatorMode) 10f else 0f)
+                        // The circle keeps its size while translating: the translated cutout
+                        // is inset inside it (see startLassoTranslate), so nothing covers it.
+                        drawCircleBrackets(selRect, selectionAnim.value, 0f)
                     }
                 }
 
