@@ -149,6 +149,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asComposePath
@@ -707,6 +708,8 @@ fun SearchAndTranslateScreen(
     // Selected words' bounds in screenshot pixels, for Translate on the selection.
     var selectedWordsBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
     var wordSelectAllSignal by remember { mutableStateOf(0) }
+    // The bottom pill's bounds (root coords): taps on its buttons don't reach the words.
+    var pillBoundsInRoot by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
 
     // Circle-draw gesture handlers, shared by the drag-detector wrapper above the drawing
     // layer (see "Circle-draw gestures" below). Plain drags draw; handle grabs and taps are
@@ -1898,6 +1901,7 @@ fun SearchAndTranslateScreen(
                                 onSelectedTextChanged = { selectedWordsText = it },
                                 onSelectionBoundsChanged = { selectedWordsBounds = it },
                                 selectAllSignal = wordSelectAllSignal,
+                                ignoreTapAt = { p -> pillBoundsInRoot?.contains(p) == true },
                             )
                         } else if (!instantOcrDone) {
                             instantRegions?.let { regions ->
@@ -1966,7 +1970,8 @@ fun SearchAndTranslateScreen(
                                 .only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom)
                         )
                         .padding(vertical = 16.dp)
-                        .requiredWidth(pillWidth),
+                        .requiredWidth(pillWidth)
+                        .onGloballyPositioned { pillBoundsInRoot = it.boundsInRoot() },
                     shape = RoundedCornerShape(28.dp),
                     // Circle to Share colours: dark grey pill, faint white outline, white icons.
                     color = OverlayPillColor,
@@ -2062,12 +2067,16 @@ fun SearchAndTranslateScreen(
                                     val shot = screenshot
                                     val bounds = selectedWordsBounds
                                     if (shot != null && bounds != null) {
-                                        val pad = 12
+                                        // Room around the text: on a tight one-line crop the OCR
+                                        // can't tell the script and translates nothing.
+                                        val padX = 24
+                                        val minH = (shot.height * 0.15f).toInt()
+                                        val padY = maxOf(24, (minH - bounds.height()) / 2)
                                         val region = android.graphics.Rect(
-                                            (bounds.left - pad).coerceAtLeast(0),
-                                            (bounds.top - pad).coerceAtLeast(0),
-                                            (bounds.right + pad).coerceAtMost(shot.width),
-                                            (bounds.bottom + pad).coerceAtMost(shot.height),
+                                            (bounds.left - padX).coerceAtLeast(0),
+                                            (bounds.top - padY).coerceAtLeast(0),
+                                            (bounds.right + padX).coerceAtMost(shot.width),
+                                            (bounds.bottom + padY).coerceAtMost(shot.height),
                                         )
                                         startLassoTranslate(shot, region)
                                     }
