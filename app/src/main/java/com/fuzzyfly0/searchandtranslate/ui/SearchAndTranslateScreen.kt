@@ -201,6 +201,8 @@ import java.io.ByteArrayOutputStream
 import androidx.webkit.WebViewFeature
 import androidx.webkit.UserAgentMetadata
 import com.fuzzyfly0.searchandtranslate.data.isDirectUpload
+import com.fuzzyfly0.searchandtranslate.data.supportsTextSearch
+import com.fuzzyfly0.searchandtranslate.data.textSearchUrl
 import kotlin.math.max
 import kotlin.math.min
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -509,6 +511,12 @@ fun SearchAndTranslateScreen(
 
     // Search State
     var selectedEngine by remember(searchEngines) { mutableStateOf<SearchEngine>(searchEngines.first()) }
+    // Text search for selected words: the results sheet searches this text instead of the
+    // image, on the engines that take a text query.
+    var textSearchQuery by remember { mutableStateOf<String?>(null) }
+    val activeEngines = if (textSearchQuery != null) {
+        searchEngines.filter { it.supportsTextSearch }.ifEmpty { listOf(SearchEngine.Google) }
+    } else searchEngines
     var searchUrl by remember { mutableStateOf<String?>(null) }
     // The circled image, encoded once and posted by every results tab to its engine.
     var encodedImage by remember { mutableStateOf<ImageSearchUploader.EncodedImage?>(null) }
@@ -1341,6 +1349,7 @@ fun SearchAndTranslateScreen(
             scaffoldState.bottomSheetState.hide()
             selectionRect = null
             selectedBitmap = null
+            textSearchQuery = null
             isSearching = false
             selectionAnim.snapTo(0f)
             restoreCircle()
@@ -1552,7 +1561,7 @@ fun SearchAndTranslateScreen(
                             else -> androidx.compose.material3.dynamicLightColorScheme(context)
                         }
                     } ?: MaterialTheme.colorScheme
-                    searchEngines.forEach { engine ->
+                    activeEngines.forEach { engine ->
                         val selected = selectedEngine == engine
                         Box(
                             modifier = Modifier
@@ -1580,7 +1589,7 @@ fun SearchAndTranslateScreen(
                 }
 
                 // Reset everything when bitmap changes (new area selected)
-                LaunchedEffect(selectedBitmap) {
+                LaunchedEffect(selectedBitmap, textSearchQuery) {
                     encodedImage = null
                     refreshingEngine = null
                     searchUrl = null
@@ -1598,21 +1607,27 @@ fun SearchAndTranslateScreen(
                     webViews.clear()
                 }
 
-                LaunchedEffect(selectedBitmap) {
+                LaunchedEffect(selectedBitmap, textSearchQuery) {
                     val bitmap = selectedBitmap
+                    val query = textSearchQuery
                     if (bitmap != null) {
                         isLoading = true
                         
                         // Opens at the peek height (as high as the share sheet); drag up for more.
                         scope.launch { scaffoldState.bottomSheetState.partialExpand() }
 
-                        // No image host: every tab posts the image to its own engine.
-                        if (encodedImage == null) {
+                        if (query != null) {
+                            // Text search: each tab opens the engine's results for the text.
+                            if (selectedEngine !in activeEngines) selectedEngine = activeEngines.first()
+                            activeEngines.forEach { engine ->
+                                preloadedUrls[engine] = engine.textSearchUrl(query)
+                            }
+                        } else if (encodedImage == null) {
                             encodedImage = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                                 ImageSearchUploader.encode(bitmap)
                             }
                         }
-                        searchEngines.forEach { engine ->
+                        if (query == null) activeEngines.forEach { engine ->
                             if (!preloadedUrls.containsKey(engine)) {
                                 preloadedUrls[engine] = ImageSearchUploader.placeholderUrl(engine)
                             }
@@ -1633,7 +1648,7 @@ fun SearchAndTranslateScreen(
                         
                         // Then, load others sequentially
                         scope.launch {
-                            searchEngines.forEach { engine ->
+                            activeEngines.forEach { engine ->
                                 if (engine != selectedEngine) {
                                     delay(300) // Reduced from 800ms for faster loading
                                     if (!initializedEngines.contains(engine)) {
@@ -1704,7 +1719,7 @@ fun SearchAndTranslateScreen(
                     }
 
                     // Render WebViews
-                    searchEngines.forEach { engine ->
+                    activeEngines.forEach { engine ->
                          // Logic: Render if it's in the initialized set (Smart Loading)
                          // This ensures we don't load everything at once, but once loaded, we keep it.
                          if (initializedEngines.contains(engine) && preloadedUrls.containsKey(engine)) {
@@ -2055,21 +2070,16 @@ fun SearchAndTranslateScreen(
                                     if (host != null) host.startChooser(chooser)
                                     else dev.davidv.translator.ui.components.SelectionTextActions.share(context, selectedWordsText)
                                 }
+                                // Search: the usual results sheet, searching the selected text.
                                 BottomBarButton(
                                     stringResource(R.string.label_web_search),
                                     { Icon(com.fuzzyfly0.searchandtranslate.ui.AppIcons.Search, null) },
+                                    enabled = selectedWordsText.isNotBlank() && screenshot != null,
                                 ) {
-                                    val search = android.content.Intent(android.content.Intent.ACTION_WEB_SEARCH)
-                                        .putExtra(android.app.SearchManager.QUERY, selectedWordsText)
-                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    val host = overlayHost
-                                    // As a chooser through the host: Back from "Complete action
-                                    // using" brings the overlay back instead of closing it.
-                                    if (host != null) host.startChooser(
-                                        android.content.Intent.createChooser(search, null)
-                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                    else dev.davidv.translator.ui.components.SelectionTextActions.webSearch(context, selectedWordsText)
+                                    val shot = screenshot ?: return@BottomBarButton
+                                    textSearchQuery = selectedWordsText.trim()
+                                    selectedBitmap = shot
+                                    isSearching = true
                                 }
                                 // Translate the selected text in place (its bounds, a little padded).
                                 BottomBarButton(
