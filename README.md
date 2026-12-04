@@ -20,7 +20,9 @@ Grab `search-and-translate-<version>.apk` from the [latest release](https://gith
 Trigger it → the screen freezes → circle an area (or use the whole screen) → **Search** opens the
 results of each engine in a sheet, **Translate** draws the translation over the original text.
 Any text on the frozen screen can also be selected right away (on-device text recognition): tap a
-word, drag the handles, then **Copy**, **Share** or **Web search** it.
+word, drag the handles, or double-tap anywhere to select all. The bottom bar then acts on the text:
+**Share** (share sheet, which can copy too), **Search** (the results sheet searches the text) and
+**Translate** (in place); **Close** or Back clears the selection.
 Text recognition and translation run on the phone; language packs are downloaded once.
 
 ## Triggering it
@@ -29,7 +31,7 @@ Text recognition and translation run on the phone; language packs are downloaded
   then runs in the assistant window, so the Home gesture doesn't send it away; only Back or Close
   end it.
 - **Status-bar double-tap** (accessibility service).
-- **Quick Settings tile** and the **accessibility shortcut**.
+- The **accessibility shortcut**.
 
 ## How it works
 
@@ -41,7 +43,8 @@ Text recognition and translation run on the phone; language packs are downloaded
 - Search: the circled area is posted directly to Google Lens, Bing Visual Search or TinEye, each in
   its own `WebView` tab. Cookies are cleared for every overlay; only the cookie-banner choice is kept.
 - Select text: as soon as the overlay opens, PaddleOCR recognizes the text on the frozen screen;
-  tapped words get selection handles and a Copy / Share / Web search bar.
+  tapped words get selection handles, and the bottom bar switches to Share / Search / Translate /
+  Close for the selected text.
 - Translate: PaddleOCR text recognition and Bergamot translation models, run through a Rust library
   (`OCR-translation/src/main/bindings`) from the offline Translator app.
 
@@ -86,8 +89,9 @@ _Requires Android 10 or newer._
 
 ## Notes
 
-- Only the area you circle is used. Image search sends it to the engine of the tab you open; there
-  is no tracking or analytics in the app.
+- Only the area you circle is used. Image search sends it to the search engines of the tabs
+  (Google, Bing, TinEye; the other tabs load right after the first). A text search sends only the
+  selected text. There is no tracking or analytics in the app.
 - Installing a release over a debug build (different signature) needs an uninstall, which resets
   the assistant role and removes the downloaded language packs.
 
