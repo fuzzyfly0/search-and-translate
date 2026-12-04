@@ -2038,45 +2038,12 @@ fun SearchAndTranslateScreen(
                             // Selected text: the pill acts on the text, like Circle to Share;
                             // the framed X drops the selection (same as Back).
                             if (wordSelected) {
-                                // Share opens the share sheet (which can copy too); its icon flips
-                                // like a card between share and copy.
+                                // Copy (in Share's place); the selection stays.
                                 BottomBarButton(
-                                    stringResource(R.string.label_share),
-                                    {
-                                        // Turns smoothly without stopping; every half turn shows the other icon.
-                                        val angle by androidx.compose.animation.core.rememberInfiniteTransition(label = "shareCopyTurn").animateFloat(
-                                            initialValue = 0f,
-                                            targetValue = 360f,
-                                            animationSpec = androidx.compose.animation.core.infiniteRepeatable(tween(2400, easing = androidx.compose.animation.core.LinearEasing)),
-                                            label = "shareCopyAngle",
-                                        )
-                                        val showCopy = angle > 90f && angle < 270f
-                                        Icon(
-                                            if (showCopy) Icons.Default.ContentCopy else Icons.Default.Share,
-                                            null,
-                                            modifier = Modifier.graphicsLayer {
-                                                // The back side turns the other way, so it isn't mirrored.
-                                                rotationY = when {
-                                                    showCopy -> angle - 180f
-                                                    angle >= 270f -> angle - 360f
-                                                    else -> angle
-                                                }
-                                                cameraDistance = 12f * this.density
-                                            },
-                                        )
-                                    },
+                                    stringResource(R.string.label_copy),
+                                    { Icon(Icons.Default.ContentCopy, null) },
                                 ) {
-                                    // Through the overlay host, like Share for an area: the overlay
-                                    // comes back when the share sheet is cancelled.
-                                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(android.content.Intent.EXTRA_TEXT, selectedWordsText)
-                                    }
-                                    val chooser = android.content.Intent.createChooser(send, null)
-                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    val host = overlayHost
-                                    if (host != null) host.startChooser(chooser)
-                                    else dev.davidv.translator.ui.components.SelectionTextActions.share(context, selectedWordsText)
+                                    dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
                                 }
                                 BottomBarButton(
                                     stringResource(R.string.label_web_search),
