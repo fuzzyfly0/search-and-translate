@@ -2038,12 +2038,22 @@ fun SearchAndTranslateScreen(
                             // Selected text: the pill acts on the text, like Circle to Share;
                             // the framed X drops the selection (same as Back).
                             if (wordSelected) {
-                                // Copy (in Share's place); the selection stays.
+                                // Copy icon, but it opens the share sheet (which has Copy too).
                                 BottomBarButton(
-                                    stringResource(R.string.label_copy),
+                                    stringResource(R.string.label_share),
                                     { Icon(Icons.Default.ContentCopy, null) },
                                 ) {
-                                    dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
+                                    // Through the overlay host: the overlay comes back when the
+                                    // share sheet is cancelled.
+                                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(android.content.Intent.EXTRA_TEXT, selectedWordsText)
+                                    }
+                                    val chooser = android.content.Intent.createChooser(send, null)
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    val host = overlayHost
+                                    if (host != null) host.startChooser(chooser)
+                                    else dev.davidv.translator.ui.components.SelectionTextActions.share(context, selectedWordsText)
                                 }
                                 BottomBarButton(
                                     stringResource(R.string.label_web_search),
