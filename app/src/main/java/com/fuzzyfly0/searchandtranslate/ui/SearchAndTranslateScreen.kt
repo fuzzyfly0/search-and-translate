@@ -708,6 +708,9 @@ fun SearchAndTranslateScreen(
     // Selected words' bounds in screenshot pixels, for Translate on the selection.
     var selectedWordsBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
     var wordSelectAllSignal by remember { mutableStateOf(0) }
+    // Word selection (indices) now, and the one to bring back after translating it.
+    var wordSelectionRange by remember { mutableStateOf<IntRange?>(null) }
+    var restoreWordSelection by remember { mutableStateOf<IntRange?>(null) }
     // The bottom pill's bounds (root coords): taps on its buttons don't reach the words.
     var pillBoundsInRoot by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
 
@@ -1051,6 +1054,7 @@ fun SearchAndTranslateScreen(
     // pipeline, no translation) — shown as tappable words over the frozen capture.
     LaunchedEffect(screenshot) {
         instantWords = null
+        restoreWordSelection = null
         instantRegions = null
         instantOcrDone = false
         wordSelected = false
@@ -1417,6 +1421,7 @@ fun SearchAndTranslateScreen(
             currentPathPoints.clear()
             scope.launch { selectionAnim.snapTo(0f) }
         } else if (wordSelected) {
+            restoreWordSelection = null
             wordSelectionClearSignal++
         } else {
             animatedClose()
@@ -1902,6 +1907,13 @@ fun SearchAndTranslateScreen(
                                 onSelectionBoundsChanged = { selectedWordsBounds = it },
                                 selectAllSignal = wordSelectAllSignal,
                                 ignoreTapAt = { p -> pillBoundsInRoot?.contains(p) == true },
+                                initialSelection = restoreWordSelection,
+                                onSelectionRangeChanged = { range ->
+                                    wordSelectionRange = range
+                                    // Another selection made: nothing left to restore. (Clearing it
+                                    // for the translation keeps the one to restore.)
+                                    if (range != null && range != restoreWordSelection) restoreWordSelection = null
+                                },
                             )
                         } else if (!instantOcrDone) {
                             instantRegions?.let { regions ->
@@ -2078,6 +2090,8 @@ fun SearchAndTranslateScreen(
                                             (bounds.right + padX).coerceAtMost(shot.width),
                                             (bounds.bottom + padY).coerceAtMost(shot.height),
                                         )
+                                        // Back from the translation brings this selection back.
+                                        restoreWordSelection = wordSelectionRange
                                         startLassoTranslate(shot, region)
                                     }
                                 }
@@ -2095,6 +2109,7 @@ fun SearchAndTranslateScreen(
                                     wordSelectAllSignal++
                                 }
                                 BottomBarButton(stringResource(R.string.cd_close), { Icon(Icons.Default.Close, null) }, framed = true) {
+                                    restoreWordSelection = null
                                     wordSelectionClearSignal++
                                 }
                                 return@Row
