@@ -2045,20 +2045,25 @@ fun SearchAndTranslateScreen(
                                     {
                                         val flip = remember { androidx.compose.animation.core.Animatable(0f) }
                                         LaunchedEffect(Unit) {
+                                            // Keeps turning the same way: every half turn shows the other icon.
                                             while (true) {
-                                                kotlinx.coroutines.delay(2500)
-                                                val target = if (flip.value < 90f) 180f else 0f
-                                                flip.animateTo(target, tween(500, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                                                kotlinx.coroutines.delay(1500)
+                                                flip.animateTo(flip.value + 180f, tween(350, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                                                if (flip.value >= 360f) flip.snapTo(flip.value - 360f)
                                             }
                                         }
-                                        val angle = flip.value
-                                        val showCopy = angle > 90f
+                                        val angle = flip.value % 360f
+                                        val showCopy = angle > 90f && angle < 270f
                                         Icon(
                                             if (showCopy) Icons.Default.ContentCopy else Icons.Default.Share,
                                             null,
                                             modifier = Modifier.graphicsLayer {
                                                 // The back side turns the other way, so it isn't mirrored.
-                                                rotationY = if (showCopy) angle - 180f else angle
+                                                rotationY = when {
+                                                    showCopy -> angle - 180f
+                                                    angle >= 270f -> angle - 360f
+                                                    else -> angle
+                                                }
                                                 cameraDistance = 12f * this.density
                                             },
                                         )
