@@ -2038,21 +2038,30 @@ fun SearchAndTranslateScreen(
                             // Selected text: the pill acts on the text, like Circle to Share;
                             // the framed X drops the selection (same as Back).
                             if (wordSelected) {
-                                // Share opens the share sheet (which can copy too); its icon
-                                // alternates between share and copy with a plain cross-fade.
+                                // Share opens the share sheet (which can copy too); its icon flips
+                                // like a card between share and copy.
                                 BottomBarButton(
                                     stringResource(R.string.label_share),
                                     {
-                                        var showCopy by remember { mutableStateOf(false) }
+                                        val flip = remember { androidx.compose.animation.core.Animatable(0f) }
                                         LaunchedEffect(Unit) {
                                             while (true) {
-                                                kotlinx.coroutines.delay(2000)
-                                                showCopy = !showCopy
+                                                kotlinx.coroutines.delay(2500)
+                                                val target = if (flip.value < 90f) 180f else 0f
+                                                flip.animateTo(target, tween(500, easing = androidx.compose.animation.core.FastOutSlowInEasing))
                                             }
                                         }
-                                        androidx.compose.animation.Crossfade(targetState = showCopy, animationSpec = tween(400), label = "shareCopy") { copy ->
-                                            Icon(if (copy) Icons.Default.ContentCopy else Icons.Default.Share, null)
-                                        }
+                                        val angle = flip.value
+                                        val showCopy = angle > 90f
+                                        Icon(
+                                            if (showCopy) Icons.Default.ContentCopy else Icons.Default.Share,
+                                            null,
+                                            modifier = Modifier.graphicsLayer {
+                                                // The back side turns the other way, so it isn't mirrored.
+                                                rotationY = if (showCopy) angle - 180f else angle
+                                                cameraDistance = 12f * density
+                                            },
+                                        )
                                     },
                                 ) {
                                     // Through the overlay host, like Share for an area: the overlay
