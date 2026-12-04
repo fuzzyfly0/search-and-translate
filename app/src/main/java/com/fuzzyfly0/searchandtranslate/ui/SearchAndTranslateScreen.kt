@@ -201,7 +201,6 @@ import java.io.ByteArrayOutputStream
 import androidx.webkit.WebViewFeature
 import androidx.webkit.UserAgentMetadata
 import com.fuzzyfly0.searchandtranslate.data.isDirectUpload
-import com.fuzzyfly0.searchandtranslate.data.supportsTextSearch
 import com.fuzzyfly0.searchandtranslate.data.textSearchUrl
 import kotlin.math.max
 import kotlin.math.min
@@ -511,12 +510,10 @@ fun SearchAndTranslateScreen(
 
     // Search State
     var selectedEngine by remember(searchEngines) { mutableStateOf<SearchEngine>(searchEngines.first()) }
-    // Text search for selected words: the results sheet searches this text instead of the
-    // image, on the engines that take a text query.
+    // Text search for selected words: the results sheet searches this text instead of the image.
     var textSearchQuery by remember { mutableStateOf<String?>(null) }
-    val activeEngines = if (textSearchQuery != null) {
-        searchEngines.filter { it.supportsTextSearch }.ifEmpty { listOf(SearchEngine.Google) }
-    } else searchEngines
+    // Same tabs as for an image search (an engine without text search says so in its tab).
+    val activeEngines = searchEngines
     var searchUrl by remember { mutableStateOf<String?>(null) }
     // The circled image, encoded once and posted by every results tab to its engine.
     var encodedImage by remember { mutableStateOf<ImageSearchUploader.EncodedImage?>(null) }
@@ -1618,7 +1615,6 @@ fun SearchAndTranslateScreen(
 
                         if (query != null) {
                             // Text search: each tab opens the engine's results for the text.
-                            if (selectedEngine !in activeEngines) selectedEngine = activeEngines.first()
                             activeEngines.forEach { engine ->
                                 preloadedUrls[engine] = engine.textSearchUrl(query)
                             }

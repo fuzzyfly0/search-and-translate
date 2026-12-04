@@ -44,16 +44,22 @@ sealed class SearchEngine(@StringRes val displayNameRes: Int) {
 val SearchEngine.isDirectUpload: Boolean
     get() = false
 
-/** Engines that search a text query (TinEye searches images only). */
-val SearchEngine.supportsTextSearch: Boolean
-    get() = this !is SearchEngine.TinEye
-
-/** Results page for a text [query]. */
+/** Results page for a text [query]. TinEye searches images only: its tab says so. */
 fun SearchEngine.textSearchUrl(query: String): String {
     val q = java.net.URLEncoder.encode(query, "UTF-8")
     return when (this) {
         is SearchEngine.Google -> "https://www.google.com/search?q=$q"
         is SearchEngine.Bing -> "https://www.bing.com/search?q=$q"
-        is SearchEngine.TinEye -> "https://www.google.com/search?q=$q"
+        is SearchEngine.TinEye -> TINEYE_NO_TEXT_PAGE
     }
 }
+
+private val TINEYE_NO_TEXT_PAGE =
+    "data:text/html;charset=utf-8," + java.net.URLEncoder.encode(
+        "<html><head><meta name='viewport' content='width=device-width'>" +
+            "<style>body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;" +
+            "height:60vh;margin:0;color:#888;text-align:center;padding:24px}" +
+            "@media(prefers-color-scheme:dark){body{background:#1a1a1a}}</style></head>" +
+            "<body>TinEye searches images only, not text.</body></html>",
+        "UTF-8",
+    ).replace("+", "%20")
