@@ -111,9 +111,6 @@ object SelectionTextActions {
   }
 }
 
-/** Hold still on text this long to select all of it. */
-private const val SELECT_ALL_HOLD_MS = 2000L
-
 private const val MENU_COPY = 1
 private const val MENU_SHARE = 2
 private const val MENU_SEARCH = 3
@@ -329,6 +326,8 @@ fun WordSelectionOverlay(
         .onGloballyPositioned { layoutCoords = it }
         .pointerInput(words, imageWidth, imageHeight) {
           val slop = viewConfiguration.touchSlop
+          // Time of the last tap on a word, for the double tap that selects all.
+          var lastWordTapAt = 0L
 
           fun transform() = fitTransform(size.width.toFloat(), size.height.toFloat(), imageWidth, imageHeight)
 
@@ -421,33 +420,12 @@ fun WordSelectionOverlay(
             } else {
               // Not a handle: observe without consuming so the container can pan/zoom; a tap (no
               // drag) selects the word under the finger, or clears when it's on empty space.
-              // Holding still on text for [SELECT_ALL_HOLD_MS] selects all of it.
               var moved = false
-              val releasedInTime =
-                withTimeoutOrNull(SELECT_ALL_HOLD_MS) {
-                  while (true) {
-                    val event = awaitPointerEvent()
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) break
-                    if (!moved && (change.position - down.position).getDistance() > slop) moved = true
-                  }
-                  true
-                }
-              if (releasedInTime == null) {
-                val rootHeld = layoutCoords?.localToRoot(down.position) ?: down.position
-                if (!moved && words.isNotEmpty() && wordAt(down.position) != null && !ignoreTapAt(rootHeld)) {
-                  selStart = 0
-                  selEnd = words.size - 1
-                  recomputeRect()
-                  hostView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-                }
-                // Wait for the finger to lift; the release is not a tap.
-                while (true) {
-                  val event = awaitPointerEvent()
-                  val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                  if (!change.pressed) break
-                }
-                return@awaitEachGesture
+              while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                if (!moved && (change.position - down.position).getDistance() > slop) moved = true
               }
               // A back gesture starts as a touch at the screen edge that the system then takes
               // over; that touch must not count as a tap on empty space, or it would drop the
@@ -461,8 +439,17 @@ fun WordSelectionOverlay(
               val rootDown = layoutCoords?.localToRoot(down.position) ?: down.position
               if (!moved && !ignoreTapAt(rootDown) && !(inEdgeGestureZone && wordAt(down.position) == null)) {
                 val w = wordAt(down.position)
-                selStart = w
-                selEnd = w
+                val now = down.uptimeMillis
+                if (w != null && words.isNotEmpty() && now - lastWordTapAt <= viewConfiguration.doubleTapTimeoutMillis) {
+                  // Double tap on text selects all of it.
+                  selStart = 0
+                  selEnd = words.size - 1
+                  lastWordTapAt = 0L
+                } else {
+                  selStart = w
+                  selEnd = w
+                  lastWordTapAt = if (w != null) now else 0L
+                }
                 if (w != null) recomputeRect()
               }
             }
