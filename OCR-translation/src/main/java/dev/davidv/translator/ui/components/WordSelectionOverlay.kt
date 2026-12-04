@@ -209,9 +209,15 @@ fun WordSelectionOverlay(
   // and gets the selected text through [onSelectedTextChanged].
   showActionBar: Boolean = true,
   onSelectedTextChanged: (String) -> Unit = {},
+  // Bounds of the selected words in image pixels (null when nothing is selected).
+  onSelectionBoundsChanged: (android.graphics.Rect?) -> Unit = {},
+  // Each new value selects every word.
+  selectAllSignal: Int = 0,
 ) {
   val context = LocalContext.current
   val view = LocalView.current
+  // Same view, under a name the gesture code below doesn't shadow.
+  val hostView = view
   val handlePainter = painterResource(R.drawable.selection_handle)
   // Loupe under the dragging finger so the text/handle isn't obscured. Native Magnifier is API
   // 28+; older devices simply get no loupe.
@@ -254,6 +260,19 @@ fun WordSelectionOverlay(
     }
   val selectedText = rememberUpdatedState(selection?.text ?: "")
   LaunchedEffect(selection?.text) { onSelectedTextChanged(selection?.text ?: "") }
+  LaunchedEffect(selection?.bounds) {
+    onSelectionBoundsChanged(
+      selection?.bounds?.let {
+        android.graphics.Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt())
+      },
+    )
+  }
+  LaunchedEffect(selectAllSignal) {
+    if (selectAllSignal != 0 && words.isNotEmpty()) {
+      selStart = 0
+      selEnd = words.size - 1
+    }
+  }
   val rectState = rememberUpdatedState(contentRect)
 
   // Drive the floating action bar: present while there's a selection and no active drag.
@@ -388,7 +407,16 @@ fun WordSelectionOverlay(
                 if (!change.pressed) break
                 if (!moved && (change.position - down.position).getDistance() > slop) moved = true
               }
-              if (!moved) {
+              // A back gesture starts as a touch at the screen edge that the system then takes
+              // over; that touch must not count as a tap on empty space, or it would drop the
+              // selection before Back sees it (and Back would then close the whole screen).
+              val inEdgeGestureZone =
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                  hostView.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.systemGestures())?.let { g ->
+                    val x = (layoutCoords?.localToRoot(down.position) ?: down.position).x
+                    x < g.left || x > hostView.width - g.right
+                  } == true
+              if (!moved && !(inEdgeGestureZone && wordAt(down.position) == null)) {
                 val w = wordAt(down.position)
                 selStart = w
                 selEnd = w
