@@ -43,3 +43,17 @@ sealed class SearchEngine(@StringRes val displayNameRes: Int) {
 
 val SearchEngine.isDirectUpload: Boolean
     get() = false
+
+/** Engines that search a text query (TinEye searches images only). */
+val SearchEngine.supportsTextSearch: Boolean
+    get() = this !is SearchEngine.TinEye
+
+/** Results page for a text [query]. */
+fun SearchEngine.textSearchUrl(query: String): String {
+    val q = java.net.URLEncoder.encode(query, "UTF-8")
+    return when (this) {
+        is SearchEngine.Google -> "https://www.google.com/search?q=$q"
+        is SearchEngine.Bing -> "https://www.bing.com/search?q=$q"
+        is SearchEngine.TinEye -> "https://www.google.com/search?q=$q"
+    }
+}
