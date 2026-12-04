@@ -2092,6 +2092,12 @@ fun SearchAndTranslateScreen(
                                         )
                                         // Back from the translation brings this selection back.
                                         restoreWordSelection = wordSelectionRange
+                                        // If OCR can't tell the script of this small area, the
+                                        // translation falls back to the selected text's language.
+                                        runCatching {
+                                            (context.applicationContext as TranslatorApplication)
+                                                .translationCoordinator.sourceTextHint = selectedWordsText
+                                        }
                                         startLassoTranslate(shot, region)
                                     }
                                 }
