@@ -326,7 +326,7 @@ fun WordSelectionOverlay(
         .onGloballyPositioned { layoutCoords = it }
         .pointerInput(words, imageWidth, imageHeight) {
           val slop = viewConfiguration.touchSlop
-          // Time of the last tap on a word, for the double tap that selects all.
+          // Time of the last tap, for the double tap that selects all.
           var lastWordTapAt = 0L
 
           fun transform() = fitTransform(size.width.toFloat(), size.height.toFloat(), imageWidth, imageHeight)
@@ -372,12 +372,12 @@ fun WordSelectionOverlay(
             return selectionWordAt(words, t.unmapX(pos.x), t.unmapY(pos.y))?.toInt()
           }
 
-          // Second tap on text within the double-tap time selects all text, whether or not
-          // something is selected already. Returns true when it did.
+          // A double tap anywhere selects all text, whether or not something is selected
+          // already. Returns true when it did.
+          @Suppress("UNUSED_PARAMETER")
           fun selectAllOnDoubleTap(pos: Offset, time: Long): Boolean {
-            val onText = wordAt(pos) != null
-            val isDouble = onText && words.isNotEmpty() && time - lastWordTapAt <= viewConfiguration.doubleTapTimeoutMillis
-            lastWordTapAt = if (onText && !isDouble) time else 0L
+            val isDouble = words.isNotEmpty() && time - lastWordTapAt <= viewConfiguration.doubleTapTimeoutMillis
+            lastWordTapAt = if (!isDouble) time else 0L
             if (!isDouble) return false
             selStart = 0
             selEnd = words.size - 1
