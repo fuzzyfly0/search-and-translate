@@ -372,6 +372,19 @@ fun WordSelectionOverlay(
             return selectionWordAt(words, t.unmapX(pos.x), t.unmapY(pos.y))?.toInt()
           }
 
+          // Second tap on text within the double-tap time selects all text, whether or not
+          // something is selected already. Returns true when it did.
+          fun selectAllOnDoubleTap(pos: Offset, time: Long): Boolean {
+            val onText = wordAt(pos) != null
+            val isDouble = onText && words.isNotEmpty() && time - lastWordTapAt <= viewConfiguration.doubleTapTimeoutMillis
+            lastWordTapAt = if (onText && !isDouble) time else 0L
+            if (!isDouble) return false
+            selStart = 0
+            selEnd = words.size - 1
+            recomputeRect()
+            return true
+          }
+
           awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val t = transform()
@@ -394,11 +407,16 @@ fun WordSelectionOverlay(
             if (handleMode != null) {
               // Grab a handle: consume so the container doesn't pan, and resize the selection.
               down.consume()
+              var handleMoved = false
               while (true) {
                 val event = awaitPointerEvent()
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 if (!change.pressed) break
                 change.consume()
+                // Until the finger really moves this may still be a tap (e.g. a double tap
+                // landing on a handle next to the word).
+                if (!handleMoved && (change.position - down.position).getDistance() <= slop) continue
+                handleMoved = true
                 dragging = true
                 val fixed = if (handleMode == DragMode.START) e0!! else s0!!
                 val tt = transform()
@@ -417,6 +435,7 @@ fun WordSelectionOverlay(
               }
               dragging = false
               if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) magnifier?.dismiss()
+              if (!handleMoved) selectAllOnDoubleTap(down.position, down.uptimeMillis)
             } else {
               // Not a handle: observe without consuming so the container can pan/zoom; a tap (no
               // drag) selects the word under the finger, or clears when it's on empty space.
@@ -438,19 +457,12 @@ fun WordSelectionOverlay(
                   } == true
               val rootDown = layoutCoords?.localToRoot(down.position) ?: down.position
               if (!moved && !ignoreTapAt(rootDown) && !(inEdgeGestureZone && wordAt(down.position) == null)) {
-                val w = wordAt(down.position)
-                val now = down.uptimeMillis
-                if (w != null && words.isNotEmpty() && now - lastWordTapAt <= viewConfiguration.doubleTapTimeoutMillis) {
-                  // Double tap on text selects all of it.
-                  selStart = 0
-                  selEnd = words.size - 1
-                  lastWordTapAt = 0L
-                } else {
+                if (!selectAllOnDoubleTap(down.position, down.uptimeMillis)) {
+                  val w = wordAt(down.position)
                   selStart = w
                   selEnd = w
-                  lastWordTapAt = if (w != null) now else 0L
+                  if (w != null) recomputeRect()
                 }
-                if (w != null) recomputeRect()
               }
             }
           }
