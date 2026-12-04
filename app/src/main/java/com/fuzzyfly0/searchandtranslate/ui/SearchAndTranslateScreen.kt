@@ -101,7 +101,6 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Send
@@ -707,7 +706,6 @@ fun SearchAndTranslateScreen(
     var selectedWordsText by remember { mutableStateOf("") }
     // Selected words' bounds in screenshot pixels, for Translate on the selection.
     var selectedWordsBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
-    var wordSelectAllSignal by remember { mutableStateOf(0) }
     // Word selection (indices) now, and the one to bring back after translating it.
     var wordSelectionRange by remember { mutableStateOf<IntRange?>(null) }
     var restoreWordSelection by remember { mutableStateOf<IntRange?>(null) }
@@ -1905,7 +1903,6 @@ fun SearchAndTranslateScreen(
                                 showActionBar = false,
                                 onSelectedTextChanged = { selectedWordsText = it },
                                 onSelectionBoundsChanged = { selectedWordsBounds = it },
-                                selectAllSignal = wordSelectAllSignal,
                                 ignoreTapAt = { p -> pillBoundsInRoot?.contains(p) == true },
                                 initialSelection = restoreWordSelection,
                                 onSelectionRangeChanged = { range ->
@@ -2008,8 +2005,8 @@ fun SearchAndTranslateScreen(
                             onClick: () -> Unit
                         ) {
                             Box(
-                                // Six buttons with selected text: less space around each.
-                                modifier = Modifier.padding(horizontal = if (wordSelected) 1.dp else 6.dp).semantics { contentDescription = label },
+                                // Five buttons with selected text: less space around each.
+                                modifier = Modifier.padding(horizontal = if (wordSelected) 3.dp else 6.dp).semantics { contentDescription = label },
                                 contentAlignment = Alignment.TopCenter
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -2108,12 +2105,7 @@ fun SearchAndTranslateScreen(
                                     // The selection stays after copying.
                                     dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
                                 }
-                                BottomBarButton(
-                                    stringResource(R.string.label_select_all),
-                                    { Icon(Icons.Default.SelectAll, null) },
-                                ) {
-                                    wordSelectAllSignal++
-                                }
+
                                 BottomBarButton(stringResource(R.string.cd_close), { Icon(Icons.Default.Close, null) }, framed = true) {
                                     restoreWordSelection = null
                                     wordSelectionClearSignal++
