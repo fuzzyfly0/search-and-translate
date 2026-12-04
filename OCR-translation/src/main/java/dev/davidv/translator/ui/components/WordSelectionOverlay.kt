@@ -111,6 +111,9 @@ object SelectionTextActions {
   }
 }
 
+/** Hold still on text this long to select all of it. */
+private const val SELECT_ALL_HOLD_MS = 2000L
+
 private const val MENU_COPY = 1
 private const val MENU_SHARE = 2
 private const val MENU_SEARCH = 3
@@ -418,12 +421,33 @@ fun WordSelectionOverlay(
             } else {
               // Not a handle: observe without consuming so the container can pan/zoom; a tap (no
               // drag) selects the word under the finger, or clears when it's on empty space.
+              // Holding still on text for [SELECT_ALL_HOLD_MS] selects all of it.
               var moved = false
-              while (true) {
-                val event = awaitPointerEvent()
-                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) break
-                if (!moved && (change.position - down.position).getDistance() > slop) moved = true
+              val releasedInTime =
+                withTimeoutOrNull(SELECT_ALL_HOLD_MS) {
+                  while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) break
+                    if (!moved && (change.position - down.position).getDistance() > slop) moved = true
+                  }
+                  true
+                }
+              if (releasedInTime == null) {
+                val rootHeld = layoutCoords?.localToRoot(down.position) ?: down.position
+                if (!moved && words.isNotEmpty() && wordAt(down.position) != null && !ignoreTapAt(rootHeld)) {
+                  selStart = 0
+                  selEnd = words.size - 1
+                  recomputeRect()
+                  hostView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                }
+                // Wait for the finger to lift; the release is not a tap.
+                while (true) {
+                  val event = awaitPointerEvent()
+                  val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                  if (!change.pressed) break
+                }
+                return@awaitEachGesture
               }
               // A back gesture starts as a touch at the screen edge that the system then takes
               // over; that touch must not count as a tap on empty space, or it would drop the
