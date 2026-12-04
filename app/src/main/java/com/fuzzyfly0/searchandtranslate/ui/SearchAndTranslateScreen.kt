@@ -101,6 +101,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Send
@@ -703,6 +704,9 @@ fun SearchAndTranslateScreen(
     var wordSelectionClearSignal by remember { mutableStateOf(0) }
     // Text of the current word selection, for the pill's Share / Web search / Copy.
     var selectedWordsText by remember { mutableStateOf("") }
+    // Selected words' bounds in screenshot pixels, for Translate on the selection.
+    var selectedWordsBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
+    var wordSelectAllSignal by remember { mutableStateOf(0) }
 
     // Circle-draw gesture handlers, shared by the drag-detector wrapper above the drawing
     // layer (see "Circle-draw gestures" below). Plain drags draw; handle grabs and taps are
@@ -1892,6 +1896,8 @@ fun SearchAndTranslateScreen(
                                 // own Back handling could close the whole overlay.
                                 showActionBar = false,
                                 onSelectedTextChanged = { selectedWordsText = it },
+                                onSelectionBoundsChanged = { selectedWordsBounds = it },
+                                selectAllSignal = wordSelectAllSignal,
                             )
                         } else if (!instantOcrDone) {
                             instantRegions?.let { regions ->
@@ -1985,7 +1991,8 @@ fun SearchAndTranslateScreen(
                             onClick: () -> Unit
                         ) {
                             Box(
-                                modifier = Modifier.padding(horizontal = 6.dp).semantics { contentDescription = label },
+                                // Six buttons with selected text: less space around each.
+                                modifier = Modifier.padding(horizontal = if (wordSelected) 1.dp else 6.dp).semantics { contentDescription = label },
                                 contentAlignment = Alignment.TopCenter
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -2046,12 +2053,37 @@ fun SearchAndTranslateScreen(
                                     )
                                     else dev.davidv.translator.ui.components.SelectionTextActions.webSearch(context, selectedWordsText)
                                 }
+                                // Translate the selected text in place (its bounds, a little padded).
+                                BottomBarButton(
+                                    stringResource(R.string.label_translate),
+                                    { Icon(painterResource(id = com.fuzzyfly0.searchandtranslate.R.drawable.ic_translate_a), null) },
+                                    enabled = selectedWordsBounds != null && screenshot != null,
+                                ) {
+                                    val shot = screenshot
+                                    val bounds = selectedWordsBounds
+                                    if (shot != null && bounds != null) {
+                                        val pad = 12
+                                        val region = android.graphics.Rect(
+                                            (bounds.left - pad).coerceAtLeast(0),
+                                            (bounds.top - pad).coerceAtLeast(0),
+                                            (bounds.right + pad).coerceAtMost(shot.width),
+                                            (bounds.bottom + pad).coerceAtMost(shot.height),
+                                        )
+                                        startLassoTranslate(shot, region)
+                                    }
+                                }
                                 BottomBarButton(
                                     stringResource(R.string.label_copy),
                                     { Icon(Icons.Default.ContentCopy, null) },
                                 ) {
                                     dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
                                     wordSelectionClearSignal++
+                                }
+                                BottomBarButton(
+                                    stringResource(R.string.label_select_all),
+                                    { Icon(Icons.Default.SelectAll, null) },
+                                ) {
+                                    wordSelectAllSignal++
                                 }
                                 BottomBarButton(stringResource(R.string.cd_close), { Icon(Icons.Default.Close, null) }, framed = true) {
                                     wordSelectionClearSignal++
