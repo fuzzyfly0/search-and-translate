@@ -13,7 +13,7 @@ Grab `search-and-translate-<version>.apk` from the [latest release](https://gith
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="19%" alt="Circle what you want" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="19%" alt="Search it on the web" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="19%" alt="Translate it in place" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="19%" alt="Select and copy any text" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="19%" alt="Select any text" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="19%" alt="All settings on one page" />
 </p>
 
