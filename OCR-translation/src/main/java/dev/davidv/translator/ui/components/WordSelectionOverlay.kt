@@ -216,6 +216,10 @@ fun WordSelectionOverlay(
   // Taps the host handles itself (root-view coords), e.g. on its own buttons drawn over
   // this overlay: they neither select nor clear words.
   ignoreTapAt: (Offset) -> Boolean = { false },
+  // Selection to show when the overlay appears (word indices), e.g. the one the host
+  // translated, restored when the translation closes.
+  initialSelection: IntRange? = null,
+  onSelectionRangeChanged: (IntRange?) -> Unit = {},
 ) {
   val context = LocalContext.current
   val view = LocalView.current
@@ -229,8 +233,9 @@ fun WordSelectionOverlay(
     onDispose { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) magnifier?.dismiss() }
   }
 
-  var selStart by remember(words) { mutableStateOf<Int?>(null) }
-  var selEnd by remember(words) { mutableStateOf<Int?>(null) }
+  val startRange = initialSelection?.takeIf { it.first >= 0 && it.last < words.size }
+  var selStart by remember(words) { mutableStateOf(startRange?.first) }
+  var selEnd by remember(words) { mutableStateOf(startRange?.last) }
   var dragging by remember { mutableStateOf(false) }
   var contentRect by remember { mutableStateOf(android.graphics.Rect()) }
   // The Canvas's layout coords; `localToRoot` maps Canvas-local points to root-view coords through
@@ -247,8 +252,10 @@ fun WordSelectionOverlay(
   // Host force-clear: each new signal value wipes an active selection (SearchAndTranslate
   // bumps it when a drawn circle must replace the selection — the two are exclusive).
   // 0 is the initial "no clear requested" value.
+  // As with select-all: only a clear requested while this overlay is shown counts.
+  val clearAtStart = remember { clearSelectionSignal }
   LaunchedEffect(clearSelectionSignal) {
-    if (clearSelectionSignal != 0) {
+    if (clearSelectionSignal != clearAtStart) {
       selStart = null
       selEnd = null
     }
@@ -263,6 +270,11 @@ fun WordSelectionOverlay(
     }
   val selectedText = rememberUpdatedState(selection?.text ?: "")
   LaunchedEffect(selection?.text) { onSelectedTextChanged(selection?.text ?: "") }
+  LaunchedEffect(selStart, selEnd) {
+    val a = selStart
+    val b = selEnd
+    onSelectionRangeChanged(if (a != null && b != null) a..b else null)
+  }
   LaunchedEffect(selection?.bounds) {
     onSelectionBoundsChanged(
       selection?.bounds?.let {
