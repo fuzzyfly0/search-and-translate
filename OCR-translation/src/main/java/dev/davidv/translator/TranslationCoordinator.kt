@@ -154,6 +154,14 @@ class TranslationCoordinator(
       }
     }
 
+  /**
+   * Text already read from the area about to be translated (e.g. a word selection). If the
+   * automatic source fails because OCR can't tell the script of a small crop, the next
+   * [translateImageWithOverlay] retries with the language detected from this text.
+   * Used once, then cleared.
+   */
+  @Volatile var sourceTextHint: String? = null
+
   suspend fun translateImageWithOverlay(
     from: Language,
     to: Language,
@@ -167,6 +175,8 @@ class TranslationCoordinator(
   ): ProcessedImageResult? =
     withContext(Dispatchers.IO) {
       _isTranslating.value = true
+      val hint = sourceTextHint?.takeIf { it.isNotBlank() }
+      sourceTextHint = null
       val totalStart = System.currentTimeMillis()
       try {
         _isOcrInProgress.value = true
@@ -240,8 +250,36 @@ class TranslationCoordinator(
             return@withContext null
           } catch (e: uniffi.bindings.CatalogException) {
             Log.d("OCR", "ocr failed: ${e.message}")
-            ocrImage.close()
-            return@withContext null
+            // Auto source on a small crop: OCR may not tell the script. Retry once with the
+            // language of the text the caller already read there.
+            val retried =
+              if (isAutoSource && hint != null) {
+                val available =
+                  catalog.languageRows.filter { it.availability.translatorFiles }.map { it.language }
+                val detected = languageDetector.detectLanguageRobust(hint, null, available)
+                Log.d("OCR", "retrying with source from selected text: ${detected?.code}")
+                detected?.let { src ->
+                  runCatching {
+                    catalog.ocrImagePlan(
+                      ocrImage,
+                      maxImageSize,
+                      OcrSourceSelection.Specific(uniffi.translator_core.LanguageCode(src.code)),
+                      to,
+                      minConfidence,
+                      readingOrder,
+                      backgroundMode,
+                      detection,
+                    )
+                  }.onFailure { Log.d("OCR", "retry failed: ${it.message}") }.getOrNull()
+                }
+              } else {
+                null
+              }
+            if (retried == null) {
+              ocrImage.close()
+              return@withContext null
+            }
+            retried
           }
         _isOcrInProgress.value = false
         Log.i(
