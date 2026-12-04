@@ -2005,8 +2005,8 @@ fun SearchAndTranslateScreen(
                             onClick: () -> Unit
                         ) {
                             Box(
-                                // Four buttons with selected text (Share/Copy share one).
-                                modifier = Modifier.padding(horizontal = if (wordSelected) 3.dp else 6.dp).semantics { contentDescription = label },
+                                // Same spacing with and without selected text: the buttons stay put.
+                                modifier = Modifier.padding(horizontal = 6.dp).semantics { contentDescription = label },
                                 contentAlignment = Alignment.TopCenter
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -2043,16 +2043,13 @@ fun SearchAndTranslateScreen(
                                 BottomBarButton(
                                     stringResource(R.string.label_share),
                                     {
-                                        val flip = remember { androidx.compose.animation.core.Animatable(0f) }
-                                        LaunchedEffect(Unit) {
-                                            // Keeps turning the same way: every half turn shows the other icon.
-                                            while (true) {
-                                                kotlinx.coroutines.delay(1500)
-                                                flip.animateTo(flip.value + 180f, tween(350, easing = androidx.compose.animation.core.FastOutSlowInEasing))
-                                                if (flip.value >= 360f) flip.snapTo(flip.value - 360f)
-                                            }
-                                        }
-                                        val angle = flip.value % 360f
+                                        // Turns smoothly without stopping; every half turn shows the other icon.
+                                        val angle by androidx.compose.animation.core.rememberInfiniteTransition(label = "shareCopyTurn").animateFloat(
+                                            initialValue = 0f,
+                                            targetValue = 360f,
+                                            animationSpec = androidx.compose.animation.core.infiniteRepeatable(tween(2400, easing = androidx.compose.animation.core.LinearEasing)),
+                                            label = "shareCopyAngle",
+                                        )
                                         val showCopy = angle > 90f && angle < 270f
                                         Icon(
                                             if (showCopy) Icons.Default.ContentCopy else Icons.Default.Share,
