@@ -1942,15 +1942,7 @@ fun SearchAndTranslateScreen(
                             val sc = if (vw > 0f) min(vw / words.imageWidth, vh / words.imageHeight) else 1f
                             val ox = (vw - words.imageWidth * sc) / 2f
                             val oy = (vh - words.imageHeight * sc) / 2f
-                            // Text inside a circled area (word centres inside it), line by line.
                             val circleRegion = pendingChoiceRegion
-                            val circleText = if (circleRegion != null && selectionRect != null && selectedBitmap == null) {
-                                words.sourceWords
-                                    .filter { circleRegion.contains(it.bounds.cx.toInt(), it.bounds.cy.toInt()) }
-                                    .sortedWith(compareBy({ it.lineIndex }, { it.bounds.cx }))
-                                    .groupBy { it.lineIndex }.values
-                                    .joinToString(separator = System.lineSeparator()) { line -> line.joinToString(" ") { it.text } }
-                            } else ""
                             val showBar = canvasSizePx.width > 0 && !isSearching && !isTranslatorMode
                             if (showBar && wordSelected && bounds != null) {
                                 PillStyleTextBar(
@@ -1976,7 +1968,7 @@ fun SearchAndTranslateScreen(
                                     },
                                 )
                             } else if (showBar && circleRegion != null && selectionRect != null && selectedBitmap == null) {
-                                // A circled area: Copy its text (when it has any) and Save it as an image.
+                                // A circled area: Copy and Save it as an image.
                                 val rect = selectionRect!!
                                 val shot = screenshot
                                 val copyLabel = stringResource(R.string.label_copy)
@@ -1989,9 +1981,15 @@ fun SearchAndTranslateScreen(
                                     bottomLimit = pillBoundsInRoot?.top ?: vh,
                                     onBounds = { textBarBoundsInRoot = it },
                                     items = buildList {
-                                        if (circleText.isNotBlank()) add(copyLabel to {
-                                            dev.davidv.translator.ui.components.SelectionTextActions.copy(context, circleText)
-                                            lastCopiedKey = "circle:$circleRegion"
+                                        add(copyLabel to {
+                                            if (shot != null) scope.launch {
+                                                lastCopiedKey = "circle:$circleRegion"
+                                                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    ImageUtils.copyImageToClipboard(context, ImageUtils.cropBitmap(shot, circleRegion))
+                                                }
+                                                // A failed copy can be tried again.
+                                                if (!ok) lastCopiedKey = null
+                                            }
                                         })
                                         add(saveLabel to {
                                             if (shot != null) scope.launch {
