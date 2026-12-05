@@ -114,6 +114,7 @@ object SelectionTextActions {
 private const val MENU_COPY = 1
 private const val MENU_SHARE = 2
 private const val MENU_SEARCH = 3
+private const val MENU_SELECT_ALL = 4
 
 /**
  * A floating text-selection action bar (Copy / Share / Web search) over the image, mirroring the
@@ -125,14 +126,21 @@ private class SelectionActionModeCallback(
   private val textProvider: () -> String,
   private val rectProvider: () -> android.graphics.Rect,
   private val onFinished: () -> Unit,
+  // Copy and Select all only (like a text field); the host offers share and search itself.
+  private val copyAndSelectAllOnly: Boolean = false,
+  private val onSelectAll: () -> Unit = {},
 ) : ActionMode.Callback2() {
   override fun onCreateActionMode(
     mode: ActionMode,
     menu: Menu,
   ): Boolean {
     menu.add(0, MENU_COPY, 0, android.R.string.copy)
-    menu.add(0, MENU_SHARE, 1, "Share")
-    menu.add(0, MENU_SEARCH, 2, "Web search")
+    if (copyAndSelectAllOnly) {
+      menu.add(0, MENU_SELECT_ALL, 1, android.R.string.selectAll)
+    } else {
+      menu.add(0, MENU_SHARE, 1, "Share")
+      menu.add(0, MENU_SEARCH, 2, "Web search")
+    }
     return true
   }
 
@@ -147,6 +155,11 @@ private class SelectionActionModeCallback(
   ): Boolean {
     val text = textProvider()
     when (item.itemId) {
+      MENU_SELECT_ALL -> {
+        // The bar stays and moves with the bigger selection.
+        onSelectAll()
+        return true
+      }
       MENU_COPY -> copyToClipboard(context, text)
       MENU_SHARE -> {
         val intent =
@@ -208,6 +221,8 @@ fun WordSelectionOverlay(
   // false: no floating Copy / Share / Web search bar; the host shows its own buttons
   // and gets the selected text through [onSelectedTextChanged].
   showActionBar: Boolean = true,
+  // The floating bar offers only Copy and Select all.
+  copyAndSelectAllOnly: Boolean = false,
   onSelectedTextChanged: (String) -> Unit = {},
   // Bounds of the selected words in image pixels (null when nothing is selected).
   onSelectionBoundsChanged: (android.graphics.Rect?) -> Unit = {},
@@ -295,6 +310,18 @@ fun WordSelectionOverlay(
 
   // Drive the floating action bar: present while there's a selection and no active drag.
   var actionMode by remember { mutableStateOf<ActionMode?>(null) }
+  // The bar's anchor follows every selection change, also ones made without a touch here
+  // (Select all, a double tap, a restored selection).
+  LaunchedEffect(selection, layoutCoords) {
+    val coords = layoutCoords ?: return@LaunchedEffect
+    val box = selection?.bounds ?: return@LaunchedEffect
+    val t = fitTransform(coords.size.width.toFloat(), coords.size.height.toFloat(), imageWidth, imageHeight)
+    val topLeft = coords.localToRoot(Offset(t.mapX(box.left.toFloat()), t.mapY(box.top.toFloat())))
+    val bottomRight = coords.localToRoot(Offset(t.mapX(box.right.toFloat()), t.mapY(box.bottom.toFloat())))
+    contentRect =
+      android.graphics.Rect(topLeft.x.toInt(), topLeft.y.toInt(), bottomRight.x.toInt(), bottomRight.y.toInt())
+    actionMode?.invalidateContentRect()
+  }
   LaunchedEffect(hasSelection, dragging, selStart, selEnd) {
     if (showActionBar && hasSelection && !dragging) {
       if (actionMode == null) {
@@ -305,6 +332,13 @@ fun WordSelectionOverlay(
               textProvider = { selectedText.value },
               rectProvider = { rectState.value },
               onFinished = { actionMode = null },
+              copyAndSelectAllOnly = copyAndSelectAllOnly,
+              onSelectAll = {
+                if (words.isNotEmpty()) {
+                  selStart = 0
+                  selEnd = words.size - 1
+                }
+              },
             ),
             ActionMode.TYPE_FLOATING,
           )
