@@ -69,7 +69,9 @@ object ImageUtils {
 
     fun saveToGallery(context: Context, bitmap: Bitmap): Boolean {
         try {
-            val filename = "CircleSelection_${System.currentTimeMillis()}.png"
+            // Date and time in the name, e.g. SearchAndTranslate_2026-12-05_14-30-12.png
+            val stamp = java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", java.util.Locale.US).format(java.util.Date())
+            val filename = "SearchAndTranslate_$stamp.png"
             val contentValues = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, filename)
                 put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png")
