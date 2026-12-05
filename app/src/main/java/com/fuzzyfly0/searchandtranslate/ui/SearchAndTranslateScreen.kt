@@ -1977,10 +1977,10 @@ fun SearchAndTranslateScreen(
                                                 .padding(horizontal = 18.dp, vertical = 12.dp),
                                         )
                                     }
-                                    BarItem(stringResource(android.R.string.copy)) {
+                                    BarItem(stringResource(R.string.label_copy)) {
                                         dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
                                     }
-                                    BarItem(stringResource(android.R.string.selectAll)) { wordSelectAllSignal++ }
+                                    BarItem(stringResource(R.string.label_select_all)) { wordSelectAllSignal++ }
                                 }
                             } else {
                                 textBarBoundsInRoot = null
