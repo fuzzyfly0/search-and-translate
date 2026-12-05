@@ -5,7 +5,8 @@ SEARCH
 • After circling, choose Search or Translate (or set a default in Settings › Search)
 • Image search with Google, Bing and TinEye
 • Share the circled area or the whole screen, also from the search results
-• Select text on the frozen screen (tap a word, double-tap to select all), then share, search or translate it
+• Select text on the frozen screen, then copy, share, search or translate it
+• Copy the text of a circled area or save the area as an image
 
 TRANSLATE (OFFLINE)
 • The circled area or the whole screen is translated and drawn over the original text

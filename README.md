@@ -20,9 +20,11 @@ Grab `search-and-translate-<version>.apk` from the [latest release](https://gith
 Trigger it → the screen freezes → circle an area (or use the whole screen) → **Search** opens the
 results of each engine in a sheet, **Translate** draws the translation over the original text.
 Any text on the frozen screen can also be selected right away (on-device text recognition): tap a
-word, drag the handles, or double-tap anywhere to select all. The bottom bar then acts on the text:
-**Share** (share sheet, which can copy too), **Search** (the results sheet searches the text) and
-**Translate** (in place); **Close** or Back clears the selection.
+word and drag the handles. A small bar at the text offers **Copy** and **Select all**; the bottom bar
+then acts on the text: **Share**, **Search** (the results sheet searches the text) and **Translate**
+(in place). **Close** or Back clears the selection.
+A circled area gets the same small bar: **Copy** its text and **Save** it as an image
+(Pictures/SearchAndTranslate, named by date and time).
 Text recognition and translation run on the phone; language packs are downloaded once.
 
 ## Triggering it
@@ -43,8 +45,8 @@ Text recognition and translation run on the phone; language packs are downloaded
 - Search: the circled area is posted directly to Google Lens, Bing Visual Search or TinEye, each in
   its own `WebView` tab. Cookies are cleared for every overlay; only the cookie-banner choice is kept.
 - Select text: as soon as the overlay opens, PaddleOCR recognizes the text on the frozen screen;
-  tapped words get selection handles, and the bottom bar switches to Share / Search / Translate /
-  Close for the selected text.
+  tapped words get selection handles and a Copy / Select all bar, and the bottom bar switches to
+  Share / Search / Translate / Close for the selected text.
 - Translate: PaddleOCR text recognition and Bergamot translation models, run through a Rust library
   (`OCR-translation/src/main/bindings`) from the offline Translator app.
 
