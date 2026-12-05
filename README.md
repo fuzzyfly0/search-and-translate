@@ -86,7 +86,9 @@ _Requires Android 10 or newer._
 
 1. Settings › Apps › Default apps › **Digital assistant app** › Search & Translate, and turn on
    **Use screenshot**.
-2. Optionally turn on the accessibility service for the status-bar double-tap.
+2. Turn on the accessibility service too (recommended): it adds the status-bar double-tap and
+   takes the screenshot when the assistant gets none. Without it and without a screenshot, the
+   app opens its settings at Setup instead of an empty overlay.
 3. Settings › Translator › **Language packs**: download the languages you need.
 
 ## Notes
