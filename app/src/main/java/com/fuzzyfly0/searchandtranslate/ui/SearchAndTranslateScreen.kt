@@ -719,6 +719,10 @@ fun SearchAndTranslateScreen(
     // The Copy / Select all bar over selected text: taps on it don't reach the words either.
     var textBarBoundsInRoot by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var wordSelectAllSignal by remember { mutableStateOf(0) }
+    // Circled area last saved as an image: Save stays off until the area changes.
+    var lastSavedRegion by remember { mutableStateOf<android.graphics.Rect?>(null) }
+    // What was copied last (a word range or a circled area): Copy stays off until it changes.
+    var lastCopiedKey by remember { mutableStateOf<String?>(null) }
 
     // Circle-draw gesture handlers, shared by the drag-detector wrapper above the drawing
     // layer (see "Circle-draw gestures" below). Plain drags draw; handle grabs and taps are
@@ -1061,6 +1065,8 @@ fun SearchAndTranslateScreen(
     LaunchedEffect(screenshot) {
         instantWords = null
         restoreWordSelection = null
+        lastSavedRegion = null
+        lastCopiedKey = null
         instantRegions = null
         instantOcrDone = false
         wordSelected = false
@@ -1957,10 +1963,17 @@ fun SearchAndTranslateScreen(
                                     items = listOf(
                                         stringResource(R.string.label_copy) to {
                                             dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
+                                            lastCopiedKey = "words:$wordSelectionRange"
                                         },
                                         stringResource(R.string.label_select_all) to { wordSelectAllSignal++ },
                                     ),
                                     onTap = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) },
+                                    // Copy is off once that text is copied (until the selection changes);
+                                    // Select all is off when everything is selected.
+                                    disabled = buildSet {
+                                        if (lastCopiedKey == "words:$wordSelectionRange") add(stringResource(R.string.label_copy))
+                                        if (wordSelectionRange == 0..(words.sourceWords.size - 1)) add(stringResource(R.string.label_select_all))
+                                    },
                                 )
                             } else if (showBar && circleRegion != null && selectionRect != null && selectedBitmap == null) {
                                 // A circled area: Copy its text (when it has any) and Save it as an image.
@@ -1978,14 +1991,18 @@ fun SearchAndTranslateScreen(
                                     items = buildList {
                                         if (circleText.isNotBlank()) add(copyLabel to {
                                             dev.davidv.translator.ui.components.SelectionTextActions.copy(context, circleText)
+                                            lastCopiedKey = "circle:$circleRegion"
                                         })
                                         add(saveLabel to {
                                             if (shot != null) scope.launch {
+                                                lastSavedRegion = android.graphics.Rect(circleRegion)
                                                 val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                                     runCatching {
                                                         ImageUtils.saveToGallery(context, ImageUtils.cropBitmap(shot, circleRegion))
                                                     }.getOrDefault(false)
                                                 }
+                                                // A failed save can be tried again.
+                                                if (!ok) lastSavedRegion = null
                                                 android.widget.Toast.makeText(
                                                     context,
                                                     context.getString(if (ok) R.string.toast_area_saved else R.string.toast_area_save_failed),
@@ -1995,6 +2012,11 @@ fun SearchAndTranslateScreen(
                                         })
                                     },
                                     onTap = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) },
+                                    // Same area already saved / copied: off until the circle changes.
+                                    disabled = buildSet {
+                                        if (lastSavedRegion == circleRegion) add(saveLabel)
+                                        if (lastCopiedKey == "circle:$circleRegion") add(copyLabel)
+                                    },
                                 )
                             } else {
                                 textBarBoundsInRoot = null
@@ -2528,6 +2550,8 @@ private fun PillStyleTextBar(
     onBounds: (androidx.compose.ui.geometry.Rect) -> Unit,
     items: List<Pair<String, () -> Unit>>,
     onTap: () -> Unit,
+    // Labels shown greyed out and not tappable (e.g. Save for an area already saved).
+    disabled: Set<String> = emptySet(),
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     var barSize by remember { mutableStateOf(IntSize.Zero) }
@@ -2559,13 +2583,14 @@ private fun PillStyleTextBar(
         items.forEach { (label, action) ->
             val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val pressed by interaction.collectIsPressedAsState()
+            val enabled = label !in disabled
             Text(
                 label,
-                color = Color.White,
+                color = Color.White.copy(alpha = if (enabled) 1f else 0.38f),
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier
                     .background(if (pressed) Color.White.copy(alpha = 0.16f) else Color.Transparent)
-                    .clickable(interactionSource = interaction, indication = null) {
+                    .clickable(interactionSource = interaction, indication = null, enabled = enabled) {
                         onTap()
                         action()
                     }
