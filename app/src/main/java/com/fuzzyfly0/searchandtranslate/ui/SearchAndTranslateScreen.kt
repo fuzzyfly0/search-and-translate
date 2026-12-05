@@ -2148,11 +2148,12 @@ fun SearchAndTranslateScreen(
                                     val shot = screenshot
                                     val bounds = selectedWordsBounds
                                     if (shot != null && bounds != null) {
-                                        // Room around the text: on a tight one-line crop the OCR
-                                        // can't tell the script and translates nothing.
-                                        val padX = 24
-                                        val minH = (shot.height * 0.15f).toInt()
-                                        val padY = maxOf(24, (minH - bounds.height()) / 2)
+                                        // An even margin around the text, in proportion to it (half a
+                                        // line); if OCR can't tell the script of the small area, the
+                                        // selected text's language is used (sourceTextHint below).
+                                        val pad = maxOf(16, bounds.height() / 2)
+                                        val padX = pad
+                                        val padY = pad
                                         val region = android.graphics.Rect(
                                             (bounds.left - padX).coerceAtLeast(0),
                                             (bounds.top - padY).coerceAtLeast(0),
