@@ -1952,6 +1952,7 @@ fun SearchAndTranslateScreen(
                                     anchorBottom = bounds.bottom * sc + oy,
                                     anchorCenterX = ((bounds.left + bounds.right) / 2f) * sc + ox,
                                     viewWidth = vw,
+                                    bottomLimit = pillBoundsInRoot?.top ?: vh,
                                     onBounds = { textBarBoundsInRoot = it },
                                     items = listOf(
                                         stringResource(R.string.label_copy) to {
@@ -1972,6 +1973,7 @@ fun SearchAndTranslateScreen(
                                     anchorBottom = rect.bottom.toFloat(),
                                     anchorCenterX = rect.exactCenterX(),
                                     viewWidth = vw,
+                                    bottomLimit = pillBoundsInRoot?.top ?: vh,
                                     onBounds = { textBarBoundsInRoot = it },
                                     items = buildList {
                                         if (circleText.isNotBlank()) add(copyLabel to {
@@ -2521,6 +2523,8 @@ private fun PillStyleTextBar(
     anchorBottom: Float,
     anchorCenterX: Float,
     viewWidth: Float,
+    // Lowest y the bar may reach (the bottom pill's top); the bar always stays on screen.
+    bottomLimit: Float,
     onBounds: (androidx.compose.ui.geometry.Rect) -> Unit,
     items: List<Pair<String, () -> Unit>>,
     onTap: () -> Unit,
@@ -2529,10 +2533,15 @@ private fun PillStyleTextBar(
     var barSize by remember { mutableStateOf(IntSize.Zero) }
     val gap = with(density) { 12.dp.toPx() }
     val margin = with(density) { 8.dp.toPx() }
-    val barY = if (anchorTop - gap - barSize.height > with(density) { 48.dp.toPx() }) {
-        anchorTop - gap - barSize.height
-    } else {
-        anchorBottom + gap + with(density) { 20.dp.toPx() }
+    val minTop = with(density) { 48.dp.toPx() }
+    val maxTop = (bottomLimit - gap - barSize.height).coerceAtLeast(minTop)
+    val above = anchorTop - gap - barSize.height
+    val below = anchorBottom + gap + with(density) { 20.dp.toPx() }
+    // Above the area, else below it, else (area as tall as the screen) at its top inside.
+    val barY = when {
+        above >= minTop -> above
+        below <= maxTop -> below
+        else -> (anchorTop + gap).coerceIn(minTop, maxTop)
     }
     val barX = (anchorCenterX - barSize.width / 2f)
         .coerceIn(margin, (viewWidth - barSize.width - margin).coerceAtLeast(margin))
