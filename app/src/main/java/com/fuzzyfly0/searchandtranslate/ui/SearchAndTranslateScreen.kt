@@ -1909,9 +1909,10 @@ fun SearchAndTranslateScreen(
                                     }
                                 },
                                 clearSelectionSignal = wordSelectionClearSignal,
-                                // The pill shows the actions instead of a floating bar, whose
-                                // own Back handling could close the whole overlay.
-                                showActionBar = false,
+                                // Android's floating text bar with Copy and Select all; the pill
+                                // has Share, Search, Translate and Close.
+                                showActionBar = true,
+                                copyAndSelectAllOnly = true,
                                 onSelectedTextChanged = { selectedWordsText = it },
                                 onSelectionBoundsChanged = { selectedWordsBounds = it },
                                 ignoreTapAt = { p -> pillBoundsInRoot?.contains(p) == true },
@@ -2049,10 +2050,10 @@ fun SearchAndTranslateScreen(
                             // Selected text: the pill acts on the text, like Circle to Share;
                             // the framed X drops the selection (same as Back).
                             if (wordSelected) {
-                                // Copy icon, but it opens the share sheet (which has Copy too).
+                                // Share opens the share sheet for the selected text.
                                 BottomBarButton(
                                     stringResource(R.string.label_share),
-                                    { Icon(Icons.Default.ContentCopy, null) },
+                                    { Icon(Icons.Default.Share, null) },
                                 ) {
                                     // Through the overlay host: the overlay comes back when the
                                     // share sheet is cancelled.
