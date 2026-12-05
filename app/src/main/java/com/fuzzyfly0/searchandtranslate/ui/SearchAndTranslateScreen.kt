@@ -716,6 +716,9 @@ fun SearchAndTranslateScreen(
     var restoreWordSelection by remember { mutableStateOf<IntRange?>(null) }
     // The bottom pill's bounds (root coords): taps on its buttons don't reach the words.
     var pillBoundsInRoot by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    // The Copy / Select all bar over selected text: taps on it don't reach the words either.
+    var textBarBoundsInRoot by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var wordSelectAllSignal by remember { mutableStateOf(0) }
 
     // Circle-draw gesture handlers, shared by the drag-detector wrapper above the drawing
     // layer (see "Circle-draw gestures" below). Plain drags draw; handle grabs and taps are
@@ -1909,13 +1912,15 @@ fun SearchAndTranslateScreen(
                                     }
                                 },
                                 clearSelectionSignal = wordSelectionClearSignal,
-                                // Android's floating text bar with Copy and Select all; the pill
-                                // has Share, Search, Translate and Close.
-                                showActionBar = true,
-                                copyAndSelectAllOnly = true,
+                                // Own Copy / Select all bar in the pill's style (below), not
+                                // Android's floating bar with system colours.
+                                showActionBar = false,
+                                selectAllSignal = wordSelectAllSignal,
                                 onSelectedTextChanged = { selectedWordsText = it },
                                 onSelectionBoundsChanged = { selectedWordsBounds = it },
-                                ignoreTapAt = { p -> pillBoundsInRoot?.contains(p) == true },
+                                ignoreTapAt = { p ->
+                                    pillBoundsInRoot?.contains(p) == true || textBarBoundsInRoot?.contains(p) == true
+                                },
                                 initialSelection = restoreWordSelection,
                                 onSelectionRangeChanged = { range ->
                                     wordSelectionRange = range
@@ -1924,6 +1929,62 @@ fun SearchAndTranslateScreen(
                                     if (range != null && range != restoreWordSelection) restoreWordSelection = null
                                 },
                             )
+                            // Copy / Select all over the selected text, styled like the pill.
+                            val bounds = selectedWordsBounds
+                            if (wordSelected && bounds != null && canvasSizePx.width > 0 && !isSearching && !isTranslatorMode) {
+                                val vw = canvasSizePx.width.toFloat()
+                                val vh = canvasSizePx.height.toFloat()
+                                val sc = min(vw / words.imageWidth, vh / words.imageHeight)
+                                val ox = (vw - words.imageWidth * sc) / 2f
+                                val oy = (vh - words.imageHeight * sc) / 2f
+                                val selTop = bounds.top * sc + oy
+                                val selBottom = bounds.bottom * sc + oy
+                                val selCenterX = ((bounds.left + bounds.right) / 2f) * sc + ox
+                                var barSize by remember { mutableStateOf(IntSize.Zero) }
+                                val gap = with(density) { 12.dp.toPx() }
+                                val barY = if (selTop - gap - barSize.height > with(density) { 48.dp.toPx() }) {
+                                    selTop - gap - barSize.height
+                                } else {
+                                    selBottom + gap + with(density) { 20.dp.toPx() }
+                                }
+                                val barX = (selCenterX - barSize.width / 2f)
+                                    .coerceIn(with(density) { 8.dp.toPx() }, (vw - barSize.width - with(density) { 8.dp.toPx() }).coerceAtLeast(0f))
+                                Row(
+                                    modifier = Modifier
+                                        .offset { androidx.compose.ui.unit.IntOffset(barX.toInt(), barY.toInt()) }
+                                        .onSizeChanged { barSize = it }
+                                        .onGloballyPositioned { textBarBoundsInRoot = it.boundsInRoot() }
+                                        .graphicsLayer { alpha = if (barSize == IntSize.Zero) 0f else 1f }
+                                        .clip(RoundedCornerShape(22.dp))
+                                        .background(OverlayPillColor)
+                                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(22.dp)),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    @Composable
+                                    fun BarItem(label: String, onClick: () -> Unit) {
+                                        val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                                        val pressed by interaction.collectIsPressedAsState()
+                                        Text(
+                                            label,
+                                            color = Color.White,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            modifier = Modifier
+                                                .background(if (pressed) Color.White.copy(alpha = 0.16f) else Color.Transparent)
+                                                .clickable(interactionSource = interaction, indication = null) {
+                                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                                    onClick()
+                                                }
+                                                .padding(horizontal = 18.dp, vertical = 12.dp),
+                                        )
+                                    }
+                                    BarItem(stringResource(android.R.string.copy)) {
+                                        dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
+                                    }
+                                    BarItem(stringResource(android.R.string.selectAll)) { wordSelectAllSignal++ }
+                                }
+                            } else {
+                                textBarBoundsInRoot = null
+                            }
                         } else if (!instantOcrDone) {
                             instantRegions?.let { regions ->
                                 ScanAnimationOverlay(
