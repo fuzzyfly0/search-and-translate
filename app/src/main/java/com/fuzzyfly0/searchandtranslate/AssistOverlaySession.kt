@@ -383,9 +383,13 @@ class AssistOverlaySession(context: Context) :
             SearchAndTranslateAccessibilityService.triggerCapture()
             return
         }
-        android.util.Log.w(TAG, "No screenshot source available")
-        ready.value = true
-        lifecycleRegistry.currentState = Lifecycle.State.RESUMED
+        // Neither a system screenshot nor accessibility: the overlay would open empty.
+        // Open the settings at Setup instead, where the accessibility service is turned on.
+        android.util.Log.w(TAG, "No screenshot source available; opening Setup")
+        val settings = Intent(context, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_SETTINGS_PAGE, MainActivity.PAGE_LAUNCH_METHODS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        host.startExternal(settings, returnHere = false)
     }
 
     private fun vibrate() {
