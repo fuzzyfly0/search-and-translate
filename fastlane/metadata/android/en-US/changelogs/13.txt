@@ -1,0 +1,5 @@
+Fixed
+• Copy on a circled area: the image can now be pasted after the overlay closes.
+
+Changed
+• Opened as the assistant without a screenshot and without the accessibility service, the app shows its Setup instead of an empty screen.
