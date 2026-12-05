@@ -17,9 +17,9 @@ RepoType: git
 Repo: https://github.com/fuzzyfly0/search-and-translate
 
 Builds:
-  - versionName: 0.9.0
-    versionCode: 122
-    commit: cefb7c1ad5980ee79f04fb26cf3579637ae6060f
+  - versionName: 0.9.1
+    versionCode: 132
+    commit: 2ad974fd5fc80467350ebff79d15284ce4ded0e1
     subdir: app
     sudo:
       - apt-get update
@@ -40,5 +40,5 @@ AutoUpdateMode: Version
 UpdateCheckMode: Tags ^[\d.]+$
 VercodeOperation:
   - 10 * %c + 2
-CurrentVersion: 0.9.0
-CurrentVersionCode: 122
+CurrentVersion: 0.9.1
+CurrentVersionCode: 132
