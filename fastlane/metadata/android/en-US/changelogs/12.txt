@@ -1,6 +1,6 @@
 New
 • Selected text: Copy / Select all at the text; Share, Search (results sheet) or Translate it in place.
-• Circled area: Copy its text or Save it as an image.
+• Circled area: Copy it as an image or Save it.
 
 Changed
 • Translating a circle keeps the circle's size.

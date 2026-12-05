@@ -6,7 +6,7 @@ SEARCH
 • Image search with Google, Bing and TinEye
 • Share the circled area or the whole screen, also from the search results
 • Select text on the frozen screen, then copy, share, search or translate it
-• Copy the text of a circled area or save the area as an image
+• Copy a circled area as an image or save it
 
 TRANSLATE (OFFLINE)
 • The circled area or the whole screen is translated and drawn over the original text

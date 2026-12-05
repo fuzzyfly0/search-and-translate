@@ -23,7 +23,7 @@ Any text on the frozen screen can also be selected right away (on-device text re
 word and drag the handles. A small bar at the text offers **Copy** and **Select all**; the bottom bar
 then acts on the text: **Share**, **Search** (the results sheet searches the text) and **Translate**
 (in place). **Close** or Back clears the selection.
-A circled area gets the same small bar: **Copy** its text and **Save** it as an image
+A circled area gets the same small bar: **Copy** the area as an image, or **Save** it
 (Pictures/SearchAndTranslate, named by date and time).
 Text recognition and translation run on the phone; language packs are downloaded once.
 
