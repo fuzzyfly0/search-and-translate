@@ -360,8 +360,6 @@ fun WordSelectionOverlay(
         .onGloballyPositioned { layoutCoords = it }
         .pointerInput(words, imageWidth, imageHeight) {
           val slop = viewConfiguration.touchSlop
-          // Time of the last tap, for the double tap that selects all.
-          var lastWordTapAt = 0L
 
           fun transform() = fitTransform(size.width.toFloat(), size.height.toFloat(), imageWidth, imageHeight)
 
@@ -406,18 +404,6 @@ fun WordSelectionOverlay(
             return selectionWordAt(words, t.unmapX(pos.x), t.unmapY(pos.y))?.toInt()
           }
 
-          // A double tap anywhere selects all text, whether or not something is selected
-          // already. Returns true when it did.
-          @Suppress("UNUSED_PARAMETER")
-          fun selectAllOnDoubleTap(pos: Offset, time: Long): Boolean {
-            val isDouble = words.isNotEmpty() && time - lastWordTapAt <= viewConfiguration.doubleTapTimeoutMillis
-            lastWordTapAt = if (!isDouble) time else 0L
-            if (!isDouble) return false
-            selStart = 0
-            selEnd = words.size - 1
-            recomputeRect()
-            return true
-          }
 
           awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
@@ -469,7 +455,6 @@ fun WordSelectionOverlay(
               }
               dragging = false
               if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) magnifier?.dismiss()
-              if (!handleMoved) selectAllOnDoubleTap(down.position, down.uptimeMillis)
             } else {
               // Not a handle: observe without consuming so the container can pan/zoom; a tap (no
               // drag) selects the word under the finger, or clears when it's on empty space.
@@ -491,12 +476,10 @@ fun WordSelectionOverlay(
                   } == true
               val rootDown = layoutCoords?.localToRoot(down.position) ?: down.position
               if (!moved && !ignoreTapAt(rootDown) && !(inEdgeGestureZone && wordAt(down.position) == null)) {
-                if (!selectAllOnDoubleTap(down.position, down.uptimeMillis)) {
-                  val w = wordAt(down.position)
-                  selStart = w
-                  selEnd = w
-                  if (w != null) recomputeRect()
-                }
+                val w = wordAt(down.position)
+                selStart = w
+                selEnd = w
+                if (w != null) recomputeRect()
               }
             }
           }
