@@ -37,6 +37,17 @@ object ImageUtils {
         return file.absolutePath
     }
 
+    /** Puts [bitmap] on the clipboard as an image (a content URI from the app's file provider). */
+    fun copyImageToClipboard(context: Context, bitmap: Bitmap): Boolean = runCatching {
+        val path = saveBitmap(context, bitmap, "clip_${System.currentTimeMillis()}.png")
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            context, "${context.packageName}.fileprovider", File(path)
+        )
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        clipboard.setPrimaryClip(android.content.ClipData.newUri(context.contentResolver, "Image", uri))
+        true
+    }.getOrDefault(false)
+
     fun loadBitmap(path: String): Bitmap? {
         return BitmapFactory.decodeFile(path)
     }
