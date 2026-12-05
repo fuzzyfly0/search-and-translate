@@ -1,10 +1,9 @@
 New
-• Selected text: Translate it in place, or Search it in the results sheet (Google, Bing).
-• Double tap anywhere selects all text.
+• Selected text: Copy / Select all at the text; Share, Search (results sheet) or Translate it in place.
+• Circled area: Copy its text or Save it as an image.
 
 Changed
 • Translating a circle keeps the circle's size.
-• The bottom bar's buttons stay in place while text is selected.
 
 Fixed
 • Text recognition, selection and translation work again on a fresh install.
