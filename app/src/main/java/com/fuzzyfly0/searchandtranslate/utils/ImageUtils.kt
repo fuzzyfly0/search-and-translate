@@ -39,9 +39,14 @@ object ImageUtils {
 
     /** Puts [bitmap] on the clipboard as an image (a content URI from the app's file provider). */
     fun copyImageToClipboard(context: Context, bitmap: Bitmap): Boolean = runCatching {
-        val path = saveBitmap(context, bitmap, "clip_${System.currentTimeMillis()}.png")
+        // Not in the cache: that is cleared when the overlay closes, before you paste.
+        // Only the latest copied image is kept.
+        val dir = File(context.filesDir, "clipboard").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val file = File(dir, "clip_${System.currentTimeMillis()}.png")
+        FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
         val uri = androidx.core.content.FileProvider.getUriForFile(
-            context, "${context.packageName}.fileprovider", File(path)
+            context, "${context.packageName}.fileprovider", file
         )
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         clipboard.setPrimaryClip(android.content.ClipData.newUri(context.contentResolver, "Image", uri))
