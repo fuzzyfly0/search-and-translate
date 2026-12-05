@@ -1931,57 +1931,69 @@ fun SearchAndTranslateScreen(
                             )
                             // Copy / Select all over the selected text, styled like the pill.
                             val bounds = selectedWordsBounds
-                            if (wordSelected && bounds != null && canvasSizePx.width > 0 && !isSearching && !isTranslatorMode) {
-                                val vw = canvasSizePx.width.toFloat()
-                                val vh = canvasSizePx.height.toFloat()
-                                val sc = min(vw / words.imageWidth, vh / words.imageHeight)
-                                val ox = (vw - words.imageWidth * sc) / 2f
-                                val oy = (vh - words.imageHeight * sc) / 2f
-                                val selTop = bounds.top * sc + oy
-                                val selBottom = bounds.bottom * sc + oy
-                                val selCenterX = ((bounds.left + bounds.right) / 2f) * sc + ox
-                                var barSize by remember { mutableStateOf(IntSize.Zero) }
-                                val gap = with(density) { 12.dp.toPx() }
-                                val barY = if (selTop - gap - barSize.height > with(density) { 48.dp.toPx() }) {
-                                    selTop - gap - barSize.height
-                                } else {
-                                    selBottom + gap + with(density) { 20.dp.toPx() }
-                                }
-                                val barX = (selCenterX - barSize.width / 2f)
-                                    .coerceIn(with(density) { 8.dp.toPx() }, (vw - barSize.width - with(density) { 8.dp.toPx() }).coerceAtLeast(0f))
-                                Row(
-                                    modifier = Modifier
-                                        .offset { androidx.compose.ui.unit.IntOffset(barX.toInt(), barY.toInt()) }
-                                        .onSizeChanged { barSize = it }
-                                        .onGloballyPositioned { textBarBoundsInRoot = it.boundsInRoot() }
-                                        .graphicsLayer { alpha = if (barSize == IntSize.Zero) 0f else 1f }
-                                        .clip(RoundedCornerShape(22.dp))
-                                        .background(OverlayPillColor)
-                                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(22.dp)),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    @Composable
-                                    fun BarItem(label: String, onClick: () -> Unit) {
-                                        val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                                        val pressed by interaction.collectIsPressedAsState()
-                                        Text(
-                                            label,
-                                            color = Color.White,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            modifier = Modifier
-                                                .background(if (pressed) Color.White.copy(alpha = 0.16f) else Color.Transparent)
-                                                .clickable(interactionSource = interaction, indication = null) {
-                                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                                                    onClick()
+                            val vw = canvasSizePx.width.toFloat()
+                            val vh = canvasSizePx.height.toFloat()
+                            val sc = if (vw > 0f) min(vw / words.imageWidth, vh / words.imageHeight) else 1f
+                            val ox = (vw - words.imageWidth * sc) / 2f
+                            val oy = (vh - words.imageHeight * sc) / 2f
+                            // Text inside a circled area (word centres inside it), line by line.
+                            val circleRegion = pendingChoiceRegion
+                            val circleText = if (circleRegion != null && selectionRect != null && selectedBitmap == null) {
+                                words.sourceWords
+                                    .filter { circleRegion.contains(it.bounds.cx.toInt(), it.bounds.cy.toInt()) }
+                                    .sortedWith(compareBy({ it.lineIndex }, { it.bounds.cx }))
+                                    .groupBy { it.lineIndex }.values
+                                    .joinToString(separator = System.lineSeparator()) { line -> line.joinToString(" ") { it.text } }
+                            } else ""
+                            val showBar = canvasSizePx.width > 0 && !isSearching && !isTranslatorMode
+                            if (showBar && wordSelected && bounds != null) {
+                                PillStyleTextBar(
+                                    anchorTop = bounds.top * sc + oy,
+                                    anchorBottom = bounds.bottom * sc + oy,
+                                    anchorCenterX = ((bounds.left + bounds.right) / 2f) * sc + ox,
+                                    viewWidth = vw,
+                                    onBounds = { textBarBoundsInRoot = it },
+                                    items = listOf(
+                                        stringResource(R.string.label_copy) to {
+                                            dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
+                                        },
+                                        stringResource(R.string.label_select_all) to { wordSelectAllSignal++ },
+                                    ),
+                                    onTap = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) },
+                                )
+                            } else if (showBar && circleRegion != null && selectionRect != null && selectedBitmap == null) {
+                                // A circled area: Copy its text (when it has any) and Save it as an image.
+                                val rect = selectionRect!!
+                                val shot = screenshot
+                                val copyLabel = stringResource(R.string.label_copy)
+                                val saveLabel = stringResource(R.string.label_save)
+                                PillStyleTextBar(
+                                    anchorTop = rect.top.toFloat(),
+                                    anchorBottom = rect.bottom.toFloat(),
+                                    anchorCenterX = rect.exactCenterX(),
+                                    viewWidth = vw,
+                                    onBounds = { textBarBoundsInRoot = it },
+                                    items = buildList {
+                                        if (circleText.isNotBlank()) add(copyLabel to {
+                                            dev.davidv.translator.ui.components.SelectionTextActions.copy(context, circleText)
+                                        })
+                                        add(saveLabel to {
+                                            if (shot != null) scope.launch {
+                                                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    runCatching {
+                                                        ImageUtils.saveToGallery(context, ImageUtils.cropBitmap(shot, circleRegion))
+                                                    }.getOrDefault(false)
                                                 }
-                                                .padding(horizontal = 18.dp, vertical = 12.dp),
-                                        )
-                                    }
-                                    BarItem(stringResource(R.string.label_copy)) {
-                                        dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
-                                    }
-                                    BarItem(stringResource(R.string.label_select_all)) { wordSelectAllSignal++ }
-                                }
+                                                android.widget.Toast.makeText(
+                                                    context,
+                                                    context.getString(if (ok) R.string.toast_area_saved else R.string.toast_area_save_failed),
+                                                    android.widget.Toast.LENGTH_SHORT,
+                                                ).show()
+                                            }
+                                        })
+                                    },
+                                    onTap = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) },
+                                )
                             } else {
                                 textBarBoundsInRoot = null
                             }
@@ -2498,3 +2510,58 @@ private fun SheetMotionTheme(content: @Composable () -> Unit) {
 
 private val SheetOpenEasing = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 private val SheetCloseEasing = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+
+/**
+ * Small bar of text actions (Copy, Select all) in the bottom pill's style, above the
+ * [anchorTop]..[anchorBottom] area (below it when there is no room above). View px.
+ */
+@Composable
+private fun PillStyleTextBar(
+    anchorTop: Float,
+    anchorBottom: Float,
+    anchorCenterX: Float,
+    viewWidth: Float,
+    onBounds: (androidx.compose.ui.geometry.Rect) -> Unit,
+    items: List<Pair<String, () -> Unit>>,
+    onTap: () -> Unit,
+) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var barSize by remember { mutableStateOf(IntSize.Zero) }
+    val gap = with(density) { 12.dp.toPx() }
+    val margin = with(density) { 8.dp.toPx() }
+    val barY = if (anchorTop - gap - barSize.height > with(density) { 48.dp.toPx() }) {
+        anchorTop - gap - barSize.height
+    } else {
+        anchorBottom + gap + with(density) { 20.dp.toPx() }
+    }
+    val barX = (anchorCenterX - barSize.width / 2f)
+        .coerceIn(margin, (viewWidth - barSize.width - margin).coerceAtLeast(margin))
+    Row(
+        modifier = Modifier
+            .offset { androidx.compose.ui.unit.IntOffset(barX.toInt(), barY.toInt()) }
+            .onSizeChanged { barSize = it }
+            .onGloballyPositioned { onBounds(it.boundsInRoot()) }
+            .graphicsLayer { alpha = if (barSize == IntSize.Zero) 0f else 1f }
+            .clip(RoundedCornerShape(22.dp))
+            .background(OverlayPillColor)
+            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(22.dp)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items.forEach { (label, action) ->
+            val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val pressed by interaction.collectIsPressedAsState()
+            Text(
+                label,
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier
+                    .background(if (pressed) Color.White.copy(alpha = 0.16f) else Color.Transparent)
+                    .clickable(interactionSource = interaction, indication = null) {
+                        onTap()
+                        action()
+                    }
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+            )
+        }
+    }
+}

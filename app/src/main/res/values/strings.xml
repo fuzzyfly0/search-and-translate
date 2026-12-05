@@ -90,6 +90,9 @@
     <string name="label_share">Share</string>
     <string name="label_web_search">Web search</string>
     <string name="label_copy">Copy</string>
+    <string name="label_save">Save</string>
+    <string name="toast_area_saved">Saved to Pictures/SearchAndTranslate</string>
+    <string name="toast_area_save_failed">Could not save the image</string>
     <string name="label_select_all">Select all</string>
     <string name="label_open_app">Open: %1$s</string>
 
