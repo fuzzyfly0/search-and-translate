@@ -19,7 +19,7 @@ Repo: https://github.com/fuzzyfly0/search-and-translate
 Builds:
   - versionName: 0.9.0
     versionCode: 122
-    commit: 1407e3b18425e9532de7f25cb2cf665b9fb51c4d
+    commit: ccd2530ada0e9935eb0da215ff3da7f1e21b4aa7
     subdir: app
     sudo:
       - apt-get update
