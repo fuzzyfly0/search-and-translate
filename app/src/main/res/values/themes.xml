@@ -20,7 +20,7 @@
 
 <resources>
 
-    <style name="Theme.SearchAndTranslate" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.SearchAndTranslate" parent="android:Theme.DeviceDefault.Light.NoActionBar" />
 
     <style name="Theme.SearchAndTranslate.Transparent" parent="Theme.SearchAndTranslate">
         <item name="android:windowBackground">@android:color/transparent</item>

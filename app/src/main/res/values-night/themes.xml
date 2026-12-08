@@ -21,5 +21,5 @@
 <resources>
 
     <!-- Dark window theme in dark mode, so WebViews (search results) render pages dark too. -->
-    <style name="Theme.SearchAndTranslate" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.SearchAndTranslate" parent="android:Theme.DeviceDefault.NoActionBar" />
 </resources>
