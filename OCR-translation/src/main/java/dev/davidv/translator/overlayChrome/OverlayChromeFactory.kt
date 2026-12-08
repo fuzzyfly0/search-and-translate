@@ -120,6 +120,21 @@ object OverlayChromeFactory {
   var hostIconDp: Int = 24
 
   /**
+   * Host app mode: the host's bottom pill (Search · Translate · Close, as text) repeated
+   * under the language pill, so the language pill seems to appear above the host's pill.
+   * Search ends the translation and calls [hostSearchClick]; Translate ends it; Close ends
+   * it and calls [hostCloseAllClick] (the whole overlay closes).
+   */
+  /** Padding (dp) above and below the host-mode pills for their shadows. */
+  const val HOST_SHADOW_ROOM_DP = 8
+
+  var hostSearchLabel: String = "Search"
+  var hostTranslateLabel: String = "Translate"
+  var hostCloseLabel: String = "Close"
+  var hostSearchClick: (() -> Unit)? = null
+  var hostCloseAllClick: (() -> Unit)? = null
+
+  /**
    * Toolbar/chrome colors derived from the same Material3 color scheme the app's
    * Compose UI uses — including Material You dynamic colors on Android 12+ — so the
    * bar background matches the translate button's `surfaceContainer` exactly.
@@ -298,7 +313,9 @@ object OverlayChromeFactory {
             hostPillStroke.takeIf { hostPillMode }?.let { setStroke(dpToPx(1), it) }
           }
         // A translucent host fill would show the shadow through it.
-        elevation = if (hostFill != null) 0f else dpToPx(8).toFloat()
+        elevation =
+          if (hostFill != null && (hostFill ushr 24) != 0xFF) 0f
+          else dpToPx(if (hostFill != null) 6 else 8).toFloat()
         if (hostPillMode) {
           setPadding(dpToPx(12), dpToPx(4), dpToPx(12), dpToPx(4))
         } else {
@@ -317,7 +334,7 @@ object OverlayChromeFactory {
               intArrayOf(android.R.attr.state_pressed),
               GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(0x29FFFFFF)
+                setColor(withAlpha(p.onSurface, 0.12f))
               },
             )
           }
@@ -497,19 +514,7 @@ object OverlayChromeFactory {
     }
 
     if (hostPillMode) {
-      // Same look as the host's main pill: logo (settings), languages, Close (no labels).
-      val closeCell =
-        LinearLayout(context).apply {
-          gravity = Gravity.CENTER
-          // Corner brackets only when a circled area is translated, like the
-          // host's Close while a circle is drawn.
-          addView(
-            iconButton(closeBtn).apply {
-              if (hostCloseFramed) foreground = CornerBracketsDrawable(p.onSurface, dpToPx(2).toFloat())
-            },
-            iconLayoutParams(),
-          )
-        }
+      // The language pill above the host's pill: (logo,) languages.
       if (hostLogoRes != 0) {
         val gearSize = (btnSize * 0.38f).toInt()
         val logo =
@@ -545,8 +550,8 @@ object OverlayChromeFactory {
           }
         bar.addView(logoCell, LinearLayout.LayoutParams(hostCell, LinearLayout.LayoutParams.WRAP_CONTENT))
       }
+      // Only the languages: no button to put the pill away (Back or the pill below end it).
       bar.addView(langChip, LinearLayout.LayoutParams(0, btnSize, 1f))
-      bar.addView(closeCell, LinearLayout.LayoutParams(hostCell, LinearLayout.LayoutParams.WRAP_CONTENT))
     } else {
       // Order: actions on the left (refresh first), languages in the middle,
       // close at the far right.
@@ -566,8 +571,17 @@ object OverlayChromeFactory {
         if (hostPillMode) {
           // In place of the host's main pill: 80 % of the display width, centred.
           val side = (context.resources.displayMetrics.widthPixels * 0.1f).toInt()
-          setPadding(side, 0, side, 0)
+          // Room for the pills' shadows inside the window (OverlayUI lowers the window by
+          // the bottom part, so the lower pill sits exactly where the host's pill is).
+          setPadding(side, dpToPx(HOST_SHADOW_ROOM_DP), side, dpToPx(HOST_SHADOW_ROOM_DP))
+          clipToPadding = false
+          // Language pill on top (with room for its shadow), the host's pill below it.
           addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+          addView(
+            hostBottomPill(context, dpToPx, p, onClose),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+              .apply { topMargin = dpToPx(10) },
+          )
         } else {
           addView(
             grip,
@@ -590,6 +604,65 @@ object OverlayChromeFactory {
       refreshButton = refreshButton,
       selectIcon = selectIcon,
     )
+  }
+
+  /** The host's bottom pill (Search · Translate · Close as text), same size and look. */
+  private fun hostBottomPill(
+    context: Context,
+    dpToPx: (Int) -> Int,
+    p: ChromePalette,
+    onClose: () -> Unit,
+  ): View {
+    val fill = hostPillFill ?: p.barColor
+    val pill =
+      LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        background =
+          GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = dpToPx(28).toFloat()
+          }
+        elevation = if ((fill ushr 24) != 0xFF) 0f else dpToPx(6).toFloat()
+        setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
+      }
+    fun cell(label: String, action: () -> Unit) {
+      val tv =
+        TextView(context).apply {
+          text = label
+          setTextColor(p.onSurface)
+          setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+          typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+          gravity = Gravity.CENTER
+          maxLines = 1
+          background =
+            android.graphics.drawable.StateListDrawable().apply {
+              addState(
+                intArrayOf(android.R.attr.state_pressed),
+                GradientDrawable().apply {
+                  setColor(withAlpha(p.onSurface, 0.12f))
+                  cornerRadius = dpToPx(22).toFloat()
+                },
+              )
+            }
+          isHapticFeedbackEnabled = true
+          setOnClickListener {
+            it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            action()
+          }
+        }
+      pill.addView(tv, LinearLayout.LayoutParams(0, dpToPx(44), 1f))
+    }
+    cell(hostSearchLabel) {
+      onClose()
+      hostSearchClick?.invoke()
+    }
+    cell(hostTranslateLabel) { onClose() }
+    cell(hostCloseLabel) {
+      onClose()
+      hostCloseAllClick?.invoke()
+    }
+    return pill
   }
 
   fun setPauseIconState(

@@ -9,6 +9,11 @@ on:
   # "Run workflow" in the Actions tab: the APKs are signed with the release key, so a
   # test build installs as an update over the release. Plain pushes stay unsigned.
   workflow_dispatch:
+    inputs:
+      preview:
+        description: "Preview build: own package (.preview), installs next to the app"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -67,7 +72,8 @@ jobs:
           KEYSTORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.KEYSTORE_PASSWORD || '' }}
           KEY_ALIAS: ${{ github.event_name == 'workflow_dispatch' && secrets.KEY_ALIAS || '' }}
           KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.KEY_PASSWORD || '' }}
-        run: ./gradlew assembleRelease
+          PREVIEW: ${{ github.event_name == 'workflow_dispatch' && inputs.preview && 'true' || '' }}
+        run: ./gradlew assembleRelease ${PREVIEW:+-Ppreview}
 
       - name: Clean up keystore
         if: always()

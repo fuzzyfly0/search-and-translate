@@ -82,6 +82,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -390,6 +391,8 @@ fun SearchAndTranslateScreen(
 
     // Material You logic for colors
     val isDark = isSystemInDarkTheme()
+    val hostPillFillColor = pillFill()
+    val hostPillTextColor = pillText()
     // Fixed app colours (no Material You), same as the theme.
     val colorScheme = MaterialTheme.colorScheme
     //Colors for dark theme
@@ -415,11 +418,10 @@ fun SearchAndTranslateScreen(
             gearColor.toArgb()
         dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostGearTint =
             gearTint.toArgb()
-        // Same look as the main pill: translucent dark grey, faint outline, small white icons.
-        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostPillFill = OverlayPillColor.toArgb()
-        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostPillStroke =
-            Color.White.copy(alpha = 0.18f).toArgb()
-        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostIconTint = Color.White.toArgb()
+        // Same look as the main pill: the standard light / dark toolbar surface, no outline.
+        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostPillFill = hostPillFillColor.toArgb()
+        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostPillStroke = null
+        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostIconTint = hostPillTextColor.toArgb()
         dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostIconDp = OverlayIconDp
         // The toolbar closes the translation first; then the Translator settings page opens
         // directly (whole screen or circled area alike), as from Settings › Translator.
@@ -665,7 +667,8 @@ fun SearchAndTranslateScreen(
     }
     // The pill's own buttons fade out while translating (the toolbar's fade in).
     val pillButtonsAlpha by animateFloatAsState(
-        targetValue = if (isTranslatorMode) 0f else 1f,
+        // The translate toolbar repeats this pill under the language pill: no fade.
+        targetValue = 1f,
         animationSpec = tween(150),
         label = "pillButtons",
     )
@@ -930,6 +933,54 @@ fun SearchAndTranslateScreen(
             isTranslatorMode = false
             android.widget.Toast.makeText(context, context.getString(R.string.toast_translate_unavailable), android.widget.Toast.LENGTH_SHORT).show()
         }
+    }
+
+    /** Search: the circled area if one is on screen, otherwise the whole screen. */
+    fun searchNow() {
+        val shot = screenshot
+        if (shot == null) {
+            showMissingCaptureSettings()
+            return
+        }
+        val circleRegion = pendingChoiceRegion
+        if (circleRegion != null && selectionRect != null && selectedBitmap == null) {
+            saveCircle(selectionRect, circleRegion)
+            pendingChoiceRegion = null
+            selectedBitmap = ImageUtils.cropBitmap(shot, circleRegion)
+            isSearching = true
+            return
+        }
+        if (pendingChoiceRegion != null) saveCircle(selectionRect, pendingChoiceRegion)
+        // Full-image selection in screen space (view size, not bitmap size).
+        val viewW = if (canvasSizePx.width > 0) canvasSizePx.width else shot.width
+        val viewH = if (canvasSizePx.height > 0) canvasSizePx.height else shot.height
+        // Mark the area as searched before it appears, so no circle bar flashes up.
+        selectedBitmap = shot
+        isSearching = true
+        selectionRect = Rect(0, 0, viewW, viewH)
+        pendingChoiceRegion = null
+        currentPathPoints.clear()
+        scope.launch {
+            selectionAnim.snapTo(0f)
+            selectionAnim.animateTo(1f, tween(600))
+        }
+    }
+
+    // The translate pills' bottom pill (same as the main pill): Search ends the translation
+    // and then searches the same circle or screen; Close closes the whole overlay.
+    var searchAfterTranslate by remember { mutableStateOf(false) }
+    LaunchedEffect(isTranslatorMode, searchAfterTranslate) {
+        if (!isTranslatorMode && searchAfterTranslate) {
+            searchAfterTranslate = false
+            searchNow()
+        }
+    }
+    androidx.compose.runtime.SideEffect {
+        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostSearchLabel = context.getString(R.string.label_search)
+        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostTranslateLabel = context.getString(R.string.label_translate)
+        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostCloseLabel = context.getString(R.string.cd_close)
+        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostSearchClick = { searchAfterTranslate = true }
+        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostCloseAllClick = { animatedClose() }
     }
 
     /** The system took the touch over (Home / Back gesture): drop the half-drawn stroke. */
@@ -1950,6 +2001,7 @@ fun SearchAndTranslateScreen(
                                     anchorBottom = bounds.bottom * sc + oy,
                                     anchorCenterX = ((bounds.left + bounds.right) / 2f) * sc + ox,
                                     viewWidth = vw,
+                                    viewHeight = vh,
                                     bottomLimit = pillBoundsInRoot?.top ?: vh,
                                     onBounds = { textBarBoundsInRoot = it },
                                     items = listOf(
@@ -1966,6 +2018,21 @@ fun SearchAndTranslateScreen(
                                         if (lastCopiedKey == "words:$wordSelectionRange") add(stringResource(R.string.label_copy))
                                         if (wordSelectionRange == 0..(words.sourceWords.size - 1)) add(stringResource(R.string.label_select_all))
                                     },
+                                    // ⋮: Share the selected text (through the overlay host, so the
+                                    // overlay comes back when the share sheet is cancelled).
+                                    overflow = listOf(
+                                        stringResource(R.string.label_share) to {
+                                            val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(android.content.Intent.EXTRA_TEXT, selectedWordsText)
+                                            }
+                                            val chooser = android.content.Intent.createChooser(send, null)
+                                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            val host = overlayHost
+                                            if (host != null) host.startChooser(chooser)
+                                            else dev.davidv.translator.ui.components.SelectionTextActions.share(context, selectedWordsText)
+                                        },
+                                    ),
                                 )
                             } else if (showBar && circleRegion != null && selectionRect != null && selectedBitmap == null) {
                                 // A circled area: Copy and Save it as an image.
@@ -1978,6 +2045,7 @@ fun SearchAndTranslateScreen(
                                     anchorBottom = rect.bottom.toFloat(),
                                     anchorCenterX = rect.exactCenterX(),
                                     viewWidth = vw,
+                                    viewHeight = vh,
                                     bottomLimit = pillBoundsInRoot?.top ?: vh,
                                     onBounds = { textBarBoundsInRoot = it },
                                     items = buildList {
@@ -2015,6 +2083,8 @@ fun SearchAndTranslateScreen(
                                         if (lastSavedRegion == circleRegion) add(saveLabel)
                                         if (lastCopiedKey == "circle:$circleRegion") add(copyLabel)
                                     },
+                                    // ⋮: Share the circled area as an image.
+                                    overflow = listOf(stringResource(R.string.label_share) to { shareSelection() }),
                                 )
                             } else {
                                 textBarBoundsInRoot = null
@@ -2075,6 +2145,7 @@ fun SearchAndTranslateScreen(
                 val pillWidth = with(density) {
                     (context.resources.displayMetrics.widthPixels * 0.8f).toDp()
                 }
+                val pillTextColor = pillText()
                 androidx.compose.material3.Surface(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -2089,83 +2160,44 @@ fun SearchAndTranslateScreen(
                         .requiredWidth(pillWidth)
                         .onGloballyPositioned { pillBoundsInRoot = it.boundsInRoot() },
                     shape = RoundedCornerShape(28.dp),
-                    // Circle to Share colours: dark grey pill, faint white outline, white icons.
-                    color = OverlayPillColor,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
-                    // No shadow: it would show through the translucent fill.
-                    shadowElevation = 0.dp
+                    // The standard light / dark surface of Android's text selection toolbar
+                    // (as in the Google app), opaque with a soft shadow.
+                    color = pillFill(),
+                    shadowElevation = PillElevation,
                 ) {
-                    // Four buttons spread over the pill (no logo; Settings open from the app
-                    // drawer, as in Circle to Share). 44dp buttons keep it about as tall as
-                    // Circle to Share's pills.
+                    // Three text buttons spread over the pill: Search, Translate, Close.
                     val buttonSize = 44.dp
                     Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        // Round button without a visible label; the label is read out by TalkBack.
                         @Composable
                         fun androidx.compose.foundation.layout.RowScope.BottomBarButton(
-                            label: String, 
-                            icon: @Composable () -> Unit, 
+                            label: String,
                             enabled: Boolean = true,
-                            // Framed: the button acts on the circled area, not the whole screen.
-                            framed: Boolean = false,
-                            onClick: () -> Unit
+                            onClick: () -> Unit,
                         ) {
-                            Box(
-                                // Same spacing with and without selected text: the buttons stay put.
-                                modifier = Modifier.padding(horizontal = 6.dp).semantics { contentDescription = label },
-                                contentAlignment = Alignment.TopCenter
+                            PillTextButton(
+                                label = label,
+                                color = pillTextColor,
+                                enabled = enabled,
+                                modifier = Modifier.weight(1f).height(buttonSize),
                             ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    OverlayRoundButton(
-                                        size = buttonSize,
-                                        onClick = {
-                                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                                            onClick()
-                                        },
-                                        enabled = enabled,
-                                        framed = framed,
-                                        color = Color.White,
-                                    ) { Box(Modifier.size(OverlayIconDp.dp), contentAlignment = Alignment.Center) { icon() } }
-                                }
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                onClick()
                             }
                         }
 
-                        // A circled area waiting for an action: Share / Search / Translate act
-                        // on it; Close (framed) drops it.
+                        // A circled area waiting for an action: Search / Translate act on it.
                         val circleRegion = pendingChoiceRegion
                         val circleShown = circleRegion != null && selectionRect != null && selectedBitmap == null
 
-                        // ── One row: Share, Search, Translate, Close ──
                         Row(
                             modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = pillButtonsAlpha },
                             horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.Top
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            // Selected text: the pill acts on the text, like Circle to Share;
-                            // the framed X drops the selection (same as Back).
                             if (wordSelected) {
-                                // Share opens the share sheet for the selected text.
-                                BottomBarButton(
-                                    stringResource(R.string.label_share),
-                                    { Icon(Icons.Default.Share, null) },
-                                ) {
-                                    // Through the overlay host: the overlay comes back when the
-                                    // share sheet is cancelled.
-                                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(android.content.Intent.EXTRA_TEXT, selectedWordsText)
-                                    }
-                                    val chooser = android.content.Intent.createChooser(send, null)
-                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    val host = overlayHost
-                                    if (host != null) host.startChooser(chooser)
-                                    else dev.davidv.translator.ui.components.SelectionTextActions.share(context, selectedWordsText)
-                                }
                                 // Search: the usual results sheet, searching the selected text.
                                 BottomBarButton(
-                                    stringResource(R.string.label_web_search),
-                                    { Icon(com.fuzzyfly0.searchandtranslate.ui.AppIcons.Search, null) },
+                                    stringResource(R.string.label_search),
                                     enabled = selectedWordsText.isNotBlank() && screenshot != null,
                                 ) {
                                     val shot = screenshot ?: return@BottomBarButton
@@ -2176,23 +2208,18 @@ fun SearchAndTranslateScreen(
                                 // Translate the selected text in place (its bounds, a little padded).
                                 BottomBarButton(
                                     stringResource(R.string.label_translate),
-                                    { Icon(painterResource(id = com.fuzzyfly0.searchandtranslate.R.drawable.ic_translate_a), null) },
                                     enabled = selectedWordsBounds != null && screenshot != null,
                                 ) {
                                     val shot = screenshot
                                     val bounds = selectedWordsBounds
                                     if (shot != null && bounds != null) {
-                                        // An even margin around the text, in proportion to it (half a
-                                        // line); if OCR can't tell the script of the small area, the
-                                        // selected text's language is used (sourceTextHint below).
+                                        // An even margin around the text, in proportion to it (half a line).
                                         val pad = maxOf(16, bounds.height() / 2)
-                                        val padX = pad
-                                        val padY = pad
                                         val region = android.graphics.Rect(
-                                            (bounds.left - padX).coerceAtLeast(0),
-                                            (bounds.top - padY).coerceAtLeast(0),
-                                            (bounds.right + padX).coerceAtMost(shot.width),
-                                            (bounds.bottom + padY).coerceAtMost(shot.height),
+                                            (bounds.left - pad).coerceAtLeast(0),
+                                            (bounds.top - pad).coerceAtLeast(0),
+                                            (bounds.right + pad).coerceAtMost(shot.width),
+                                            (bounds.bottom + pad).coerceAtMost(shot.height),
                                         )
                                         // Back from the translation brings this selection back.
                                         restoreWordSelection = wordSelectionRange
@@ -2205,91 +2232,27 @@ fun SearchAndTranslateScreen(
                                         startLassoTranslate(shot, region)
                                     }
                                 }
-
-                                BottomBarButton(stringResource(R.string.cd_close), { Icon(Icons.Default.Close, null) }, framed = true) {
-                                    restoreWordSelection = null
-                                    wordSelectionClearSignal++
-                                }
-                                return@Row
-                            }
-                            // Share: the circled area or the whole screen.
-                            BottomBarButton(stringResource(R.string.label_share), { Icon(Icons.Default.Share, null) }) {
-                                shareSelection()
-                            }
-
-                            // Fullscreen
-                            // With a circle on screen it searches the circle.
-                            BottomBarButton(
-                                stringResource(R.string.label_search),
-                                { Icon(com.fuzzyfly0.searchandtranslate.ui.AppIcons.Search, null) },
-                            ) {
-                                val shot = screenshot
-                                if (circleShown && circleRegion != null && shot != null) {
-                                    saveCircle(selectionRect, circleRegion)
-                                    pendingChoiceRegion = null
-                                    selectedBitmap = ImageUtils.cropBitmap(shot, circleRegion)
-                                    isSearching = true
-                                    return@BottomBarButton
-                                }
-                                if (screenshot != null) {
-                                    if (pendingChoiceRegion != null) saveCircle(selectionRect, pendingChoiceRegion)
-                                    // Full-image selection in screen space (view size, not bitmap size).
-                                    val viewW = if (canvasSizePx.width > 0) canvasSizePx.width else screenshot.width
-                                    val viewH = if (canvasSizePx.height > 0) canvasSizePx.height else screenshot.height
-                                    // Mark the area as searched before it appears: the
-                                    // Share/Save/Pin toolbar only shows for unsearched areas,
-                                    // and a previous selection's finished animation (value 1)
-                                    // would otherwise flash it up for a frame.
-                                    selectedBitmap = screenshot
-                                    isSearching = true
-                                    selectionRect = Rect(0, 0, viewW, viewH)
-                                    pendingChoiceRegion = null
-                                    currentPathPoints.clear()
-                                    scope.launch {
-                                        selectionAnim.snapTo(0f)
-                                        selectionAnim.animateTo(1f, tween(600))
+                            } else {
+                                // Search: the circle if one is on screen, otherwise the whole screen.
+                                BottomBarButton(stringResource(R.string.label_search)) { searchNow() }
+                                // Translate: the circle if one is on screen, otherwise the whole screen.
+                                BottomBarButton(stringResource(R.string.label_translate)) {
+                                    val shot = screenshot
+                                    if (shot == null) {
+                                        showMissingCaptureSettings()
+                                        return@BottomBarButton
                                     }
-                                } else {
-                                    showMissingCaptureSettings()
+                                    if (circleShown && circleRegion != null) {
+                                        startLassoTranslate(shot, circleRegion)
+                                        return@BottomBarButton
+                                    }
+                                    startFullTranslate(shot)
                                 }
                             }
-
-                            // Translate — freeze the overlay (chrome hides, screenshot stays) and run the
-                            //   module's translator overlay on the capture; close/back returns here.
-                            // With a circle on screen it translates the circle.
-                            BottomBarButton(
-                                stringResource(R.string.label_translate),
-                                { Icon(painterResource(id = com.fuzzyfly0.searchandtranslate.R.drawable.ic_translate_a), null) },
-                            ) {
-                                val shot = screenshot
-                                if (circleShown && circleRegion != null && shot != null) {
-                                    startLassoTranslate(shot, circleRegion)
-                                    return@BottomBarButton
-                                }
-                                val bmp = screenshot
-                                if (bmp == null) {
-                                    showMissingCaptureSettings()
-                                    return@BottomBarButton
-                                }
-                                startFullTranslate(bmp)
-                            }
-
-                            // Close: with a circle it is framed and only drops the circle
-                            // (same as Back); otherwise it closes the overlay.
-                            BottomBarButton(stringResource(R.string.cd_close), { Icon(Icons.Default.Close, null) }, framed = circleShown) {
-                                if (circleShown) {
-                                    selectionRect = null
-                                    selectedBitmap = null
-                                    pendingChoiceRegion = null
-                                    isSearching = false
-                                    currentPathPoints.clear()
-                                    scope.launch { selectionAnim.snapTo(0f) }
-                                } else {
-                                    animatedClose()
-                                }
-                            }
+                            // Close always closes the overlay, also with a circle or selected text
+                            // (Back still drops just the circle or selection).
+                            BottomBarButton(stringResource(R.string.cd_close)) { animatedClose() }
                         }
-                    }
                     }
                 }
             }
@@ -2439,8 +2402,46 @@ private val shareSheetMediumFontFamily = androidx.compose.ui.text.font.FontFamil
 /** Screen px a translated circled area keeps clear of its brackets (half the stroke + gap). */
 private const val TRANSLATE_CUTOUT_INSET_PX = 10
 
-/** Fill of the overlay's bottom pill: Circle to Share's dark grey, slightly see-through. */
-private val OverlayPillColor = Color(0xCC2B2B2B)
+/** Overlay pills (bottom pill, text bars): the standard light / dark surface of Android's
+ *  text selection toolbar (as in the Google app), opaque with a soft shadow. */
+private val PillFillLight = Color(0xFFFFFFFF)
+private val PillFillDark = Color(0xFF303030)
+private val PillTextLight = Color(0xFF1F1F1F)
+private val PillTextDark = Color(0xFFE3E3E3)
+private val PillElevation = 6.dp
+
+@Composable
+private fun pillFill(): Color = if (isSystemInDarkTheme()) PillFillDark else PillFillLight
+
+@Composable
+private fun pillText(): Color = if (isSystemInDarkTheme()) PillTextDark else PillTextLight
+
+/** A text button in an overlay pill: the label, a soft rounded highlight while pressed. */
+@Composable
+private fun PillTextButton(
+    label: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(22.dp))
+            .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick)
+            .background(if (pressed) color.copy(alpha = 0.12f) else Color.Transparent),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            color = color.copy(alpha = if (enabled) 1f else 0.38f),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+            maxLines = 1,
+        )
+    }
+}
 
 /** Icon size in the overlay pills (smaller than the 24dp default, like Circle to Share). */
 private const val OverlayIconDp = 20
@@ -2534,8 +2535,10 @@ private val SheetOpenEasing = androidx.compose.animation.core.CubicBezierEasing(
 private val SheetCloseEasing = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
 /**
- * Small bar of text actions (Copy, Select all) in the bottom pill's style, above the
- * [anchorTop]..[anchorBottom] area (below it when there is no room above). View px.
+ * Small bar of text actions (Copy, Select all, …) like Android's text selection toolbar:
+ * below the [anchorTop]..[anchorBottom] area when it sits in the upper half of the screen,
+ * above it in the lower half (the other side when there is no room). View px. A ⋮ button
+ * opens the [overflow] actions as a vertical list, as in the Google app.
  */
 @Composable
 private fun PillStyleTextBar(
@@ -2543,6 +2546,7 @@ private fun PillStyleTextBar(
     anchorBottom: Float,
     anchorCenterX: Float,
     viewWidth: Float,
+    viewHeight: Float,
     // Lowest y the bar may reach (the bottom pill's top); the bar always stays on screen.
     bottomLimit: Float,
     onBounds: (androidx.compose.ui.geometry.Rect) -> Unit,
@@ -2550,50 +2554,119 @@ private fun PillStyleTextBar(
     onTap: () -> Unit,
     // Labels shown greyed out and not tappable (e.g. Save for an area already saved).
     disabled: Set<String> = emptySet(),
+    overflow: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     var barSize by remember { mutableStateOf(IntSize.Zero) }
+    // A new selection or circle closes the ⋮ list again.
+    var overflowOpen by remember(anchorTop, anchorBottom, anchorCenterX) { mutableStateOf(false) }
     val gap = with(density) { 12.dp.toPx() }
     val margin = with(density) { 8.dp.toPx() }
     val minTop = with(density) { 48.dp.toPx() }
     val maxTop = (bottomLimit - gap - barSize.height).coerceAtLeast(minTop)
     val above = anchorTop - gap - barSize.height
-    val below = anchorBottom + gap + with(density) { 20.dp.toPx() }
-    // Above the area, else below it, else (area as tall as the screen) at its top inside.
+    val below = anchorBottom + gap
+    val upperHalf = (anchorTop + anchorBottom) / 2f < viewHeight / 2f
     val barY = when {
+        upperHalf && below <= maxTop -> below
+        !upperHalf && above >= minTop -> above
         above >= minTop -> above
         below <= maxTop -> below
+        // Area as tall as the screen: at its top inside.
         else -> (anchorTop + gap).coerceIn(minTop, maxTop)
     }
     val barX = (anchorCenterX - barSize.width / 2f)
         .coerceIn(margin, (viewWidth - barSize.width - margin).coerceAtLeast(margin))
-    Row(
+    val fill = pillFill()
+    val textColor = pillText()
+    val shape = RoundedCornerShape(if (overflowOpen) 16.dp else 22.dp)
+    Box(
         modifier = Modifier
             .offset { androidx.compose.ui.unit.IntOffset(barX.toInt(), barY.toInt()) }
             .onSizeChanged { barSize = it }
             .onGloballyPositioned { onBounds(it.boundsInRoot()) }
             .graphicsLayer { alpha = if (barSize == IntSize.Zero) 0f else 1f }
-            .clip(RoundedCornerShape(22.dp))
-            .background(OverlayPillColor)
-            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(22.dp)),
-        verticalAlignment = Alignment.CenterVertically,
+            .shadow(PillElevation, shape)
+            .clip(shape)
+            .background(fill),
     ) {
-        items.forEach { (label, action) ->
-            val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        @Composable
+        fun pressedBg(interaction: androidx.compose.foundation.interaction.MutableInteractionSource): Color {
             val pressed by interaction.collectIsPressedAsState()
-            val enabled = label !in disabled
-            Text(
-                label,
-                color = Color.White.copy(alpha = if (enabled) 1f else 0.38f),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier
-                    .background(if (pressed) Color.White.copy(alpha = 0.16f) else Color.Transparent)
-                    .clickable(interactionSource = interaction, indication = null, enabled = enabled) {
-                        onTap()
-                        action()
+            return if (pressed) textColor.copy(alpha = 0.12f) else Color.Transparent
+        }
+        if (!overflowOpen) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                items.forEach { (label, action) ->
+                    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val enabled = label !in disabled
+                    Text(
+                        label,
+                        color = textColor.copy(alpha = if (enabled) 1f else 0.38f),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier
+                            .background(pressedBg(interaction))
+                            .clickable(interactionSource = interaction, indication = null, enabled = enabled) {
+                                onTap()
+                                action()
+                            }
+                            .padding(horizontal = 18.dp, vertical = 12.dp),
+                    )
+                }
+                if (overflow.isNotEmpty()) {
+                    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .background(pressedBg(interaction))
+                            .clickable(interactionSource = interaction, indication = null) { overflowOpen = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            androidx.compose.material.icons.Icons.Default.MoreVert,
+                            contentDescription = null,
+                            tint = textColor,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-            )
+                }
+            }
+        } else {
+            // The ⋮ list: a back arrow, then the actions one below the other.
+            Column(modifier = Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).widthIn(min = 160.dp)) {
+                val backInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(pressedBg(backInteraction))
+                        .clickable(interactionSource = backInteraction, indication = null) { overflowOpen = false },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = null,
+                        tint = textColor,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                overflow.forEach { (label, action) ->
+                    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    Text(
+                        label,
+                        color = textColor,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(pressedBg(interaction))
+                            .clickable(interactionSource = interaction, indication = null) {
+                                onTap()
+                                overflowOpen = false
+                                action()
+                            }
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                    )
+                }
+            }
         }
     }
 }

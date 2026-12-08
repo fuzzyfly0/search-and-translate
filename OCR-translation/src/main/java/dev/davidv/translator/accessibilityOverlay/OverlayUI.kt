@@ -334,9 +334,11 @@ class OverlayUI(
 
     val bottomInset = OverlayInsets.bottomInset(windowManager, serviceContext.resources)
     // Extra padding above the nav bar so the bar doesn't sit flush at the screen edge.
-    val bottomOffset = bottomInset + dpToPx(16)
-    // Host pill mode: full width in place of the host's main pill.
+    // Host pill mode: full width, the lower pill in place of the host's main pill (the
+    // window's shadow room below it is taken off the offset).
     val hostPill = OverlayChromeFactory.hostPillMode
+    val bottomOffset = bottomInset + dpToPx(16) -
+      (if (hostPill) dpToPx(OverlayChromeFactory.HOST_SHADOW_ROOM_DP) else 0)
     val lp: android.view.ViewGroup.LayoutParams =
       if (container != null) {
         android.widget.FrameLayout.LayoutParams(
@@ -458,6 +460,11 @@ class OverlayUI(
 
   /** The buttons inside the host-mode toolbar bar (root > bar > cells). */
   private fun barButtons(toolbar: View): List<View> {
+    // Host pill mode: the whole language pill fades in above the host's pill (the pill
+    // below it looks the same as the host's, so it stays as it is).
+    if (OverlayChromeFactory.hostPillMode) {
+      return listOfNotNull((toolbar as? android.view.ViewGroup)?.getChildAt(0))
+    }
     val bar = (toolbar as? android.view.ViewGroup)?.getChildAt(0) as? android.view.ViewGroup ?: return emptyList()
     return (0 until bar.childCount).map { bar.getChildAt(it) }
   }
