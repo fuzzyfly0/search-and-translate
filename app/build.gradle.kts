@@ -91,7 +91,7 @@ android {
             if (project.hasProperty("preview")) {
                 applicationIdSuffix = ".preview"
                 versionNameSuffix = "-preview"
-                resValue("string", "app_name", "S&amp;T Preview")
+                resValue("string", "app_name", "S&T Preview")
             }
         }
         
@@ -106,7 +106,7 @@ android {
             if (project.hasProperty("preview")) {
                 applicationIdSuffix = ".preview"
                 versionNameSuffix = "-preview"
-                resValue("string", "app_name", "S&amp;T Preview")
+                resValue("string", "app_name", "S&T Preview")
             }
         }
     }
