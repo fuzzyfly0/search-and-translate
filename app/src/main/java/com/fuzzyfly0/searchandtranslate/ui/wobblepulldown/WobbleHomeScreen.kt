@@ -583,8 +583,8 @@ private fun PageSection(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                // In the accent colour, like Circle to Share's section icons.
-                tint = MaterialTheme.colorScheme.primary,
+                // Neutral like the icons in Android's Settings.
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp),
             )
             Spacer(modifier = Modifier.width(14.dp))

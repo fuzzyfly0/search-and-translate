@@ -172,7 +172,7 @@ private fun TipRow(tip: Tip) {
     Icon(
       painter = painterResource(id = tip.iconRes),
       contentDescription = null,
-      tint = MaterialTheme.colorScheme.primary,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.size(24.dp).padding(top = 2.dp),
     )
     Column(

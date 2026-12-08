@@ -200,7 +200,7 @@ fun WizardPermissionRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(28.dp),
             )
             Spacer(modifier = Modifier.width(16.dp))
@@ -224,7 +224,7 @@ fun WizardPermissionRow(
                 Icon(
                     imageVector = Icons.Rounded.Verified,
                     contentDescription = stringResource(R.string.wizard_granted),
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
                 FilledTonalButton(onClick = onClick) {

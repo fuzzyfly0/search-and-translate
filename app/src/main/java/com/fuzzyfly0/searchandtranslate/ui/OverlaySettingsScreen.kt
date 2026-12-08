@@ -887,7 +887,7 @@ fun SegmentEditorItem(
                     modifier = Modifier.fillMaxWidth().clickable { showGestureDialog = true },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.TouchApp, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Default.TouchApp, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                          Text(stringResource(R.string.section_gestures), fontWeight = FontWeight.Bold)

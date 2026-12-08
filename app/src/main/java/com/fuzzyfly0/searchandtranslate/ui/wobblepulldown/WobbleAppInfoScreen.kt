@@ -218,7 +218,7 @@ fun WobbleAppInfoScreen(
                     Icon(
                         imageVector = Icons.Rounded.Apps,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(96.dp),
                     )
                 }

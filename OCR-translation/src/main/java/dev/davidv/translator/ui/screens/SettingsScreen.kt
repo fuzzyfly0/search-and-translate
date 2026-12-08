@@ -980,7 +980,7 @@ fun SettingsScreen(
                     id = if (advancedExpanded) R.drawable.expandless else R.drawable.expandmore,
                   ),
                 contentDescription = if (advancedExpanded) stringResource(R.string.a11y_collapse) else stringResource(R.string.a11y_expand),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
               )
             }
 
