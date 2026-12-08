@@ -30,7 +30,7 @@ jobs:
         with:
           name: release-apk
           path: apk
-          run-id: ${{ inputs.apk_run_id || '48015250754' }}
+          run-id: ${{ inputs.apk_run_id || '48024849692' }}
           github-token: ${{ github.token }}
       - name: Pick the 64-bit APK
         run: cp apk/app-arm64-v8a-release.apk app.apk
@@ -45,6 +45,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 4
+          ram-size: 6144M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash .github/scripts/emulator-screenshots.sh

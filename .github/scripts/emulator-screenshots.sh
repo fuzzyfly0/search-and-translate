@@ -77,8 +77,12 @@ circle() {
   done
   adb shell "$cmd; input motionevent UP $(( $1 + $3 )) $2"
 }
-close_overlay() { tap_text "Close"; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 1; }
+close_overlay() { tap_text "Close"; sleep 3; }
 
+# The Pixel Launcher stalls ("isn't responding") under the load and pushes the overlay
+# away: off while the overlay is shown (Settings stays in front instead).
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
+dismiss_anr
 W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${W%x*}; SH=${W#*x}
 for mode in light dark; do
   if [ $mode = dark ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
@@ -89,7 +93,7 @@ for mode in light dark; do
   echo "word: $WORD"
 
   # 1. Bottom pill; then selected text with its bar and the ⋮ list.
-  open_overlay; sleep 60
+  open_overlay; sleep 40
   shot 10-$mode-overlay 1
   if [ -n "$WORD" ]; then
     set -- $WORD
@@ -111,14 +115,14 @@ for mode in light dark; do
 
   # 2. Circle in the upper half: the bar below it.
   adb shell am start -a android.settings.SETTINGS; sleep 3
-  open_overlay; sleep 60
+  open_overlay; sleep 40
   circle $(( SW / 2 )) $(( SH / 4 )) $(( SW / 4 )) $(( SH / 12 ))
   shot 13-$mode-circle-upper 4
   close_overlay
 
   # 3. Circle in the lower half: the bar above it.
   adb shell am start -a android.settings.SETTINGS; sleep 3
-  open_overlay; sleep 60
+  open_overlay; sleep 40
   circle $(( SW / 2 )) $(( SH * 3 / 5 )) $(( SW / 4 )) $(( SH / 12 ))
   shot 14-$mode-circle-lower 4
   close_overlay
@@ -131,5 +135,5 @@ for mode in light dark; do
   dump > "$OUT/15-$mode-translate.xml"
   close_overlay
 done
-adb logcat -d | grep -iE "searchandtranslate|AndroidRuntime" | tail -300 > "$OUT/logcat.txt"
+adb logcat -d | grep -v VoiceInputHelper | tail -4000 > "$OUT/logcat.txt"
 ls -l "$OUT"
