@@ -3,6 +3,13 @@ name: Emulator screenshots
 # Manual: installs the preview APK of a "Build APK" run in an emulator and takes
 # screenshots of the settings and the overlay (artifact "screenshots").
 on:
+  # Also on pushes that change the screenshot script (a new workflow can't be started by
+  # hand until it is on the default branch); then the default APK run below is used.
+  push:
+    branches: [pill-redesign]
+    paths:
+      - .github/workflows/emulator-screenshots.yml
+      - .github/scripts/emulator-screenshots.sh
   workflow_dispatch:
     inputs:
       apk_run_id:
@@ -23,7 +30,7 @@ jobs:
         with:
           name: release-apk
           path: apk
-          run-id: ${{ inputs.apk_run_id }}
+          run-id: ${{ inputs.apk_run_id || '48008683979' }}
           github-token: ${{ github.token }}
       - name: Pick the 64-bit APK
         run: cp apk/app-arm64-v8a-release.apk app.apk
