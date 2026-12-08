@@ -394,6 +394,7 @@ fun WobbleHomeScreen(
             mutableStateOf(!a11yGranted && !assistantGranted)
         }
         var howToExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        var searchExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(openLaunchMethods) {
             if (openLaunchMethods) {
                 setupExpanded = true
@@ -513,6 +514,9 @@ fun WobbleHomeScreen(
                 PageSection(
                     icon = com.fuzzyfly0.searchandtranslate.ui.AppIcons.Search,
                     title = stringResource(R.string.settings_cat_search),
+                    // Folds like "How to open it".
+                    expanded = searchExpanded,
+                    onExpandedChange = { searchExpanded = it },
                 ) {
                     SectionText(stringResource(R.string.search_intro))
                     com.fuzzyfly0.searchandtranslate.ui.SearchSettingsContent()
