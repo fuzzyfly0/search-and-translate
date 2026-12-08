@@ -22,13 +22,18 @@ for m in re.finditer(r"<node [^>]*>", x):
 }
 tap_text() { local c; c=$(center "$1"); [ -n "$c" ] && adb shell input tap $(echo $c | cut -d' ' -f1-2) && echo "tap $1 at $c" || echo "not found: $1"; }
 
+# Let the freshly booted emulator settle, and close "… isn't responding" dialogs.
+sleep 45
+dismiss_anr() { for t in Wait "Close app"; do c=$(center "$t"); [ -n "$c" ] && adb shell input tap $(echo $c | cut -d' ' -f1-2); done; true; }
+dismiss_anr
 adb install -r -g app.apk || exit 1
 adb shell settings put global window_animation_scale 1
 adb shell cmd uimode night no
 
 # Settings, light and dark
 adb shell am start -n $PKG/$APP.MainActivity
-shot 01-settings-light 5
+sleep 4; dismiss_anr
+shot 01-settings-light 2
 adb shell input swipe 540 1800 540 700 300
 shot 02-settings-light-scrolled 2
 adb shell cmd uimode night yes
@@ -48,23 +53,23 @@ adb shell settings put secure assistant $PKG/$APP.SearchAndTranslateVoiceService
 adb shell settings put secure voice_recognition_service $PKG/$APP.SearchAndTranslateRecognitionService
 adb shell settings put secure enabled_accessibility_services $PKG/$APP.SearchAndTranslateAccessibilityService
 adb shell settings put secure accessibility_enabled 1
-sleep 3
+sleep 20
+echo "--- role";  adb shell cmd role get-role-holders android.app.role.ASSISTANT
+echo "--- a11y";  adb shell dumpsys accessibility | grep -i -A2 "searchandtranslate" | head -8
+echo "--- voice"; adb shell dumpsys voiceinteraction | grep -iE "ServiceComponent|mBound|mService=" | head -8
 
 open_overlay() {
   # Something with text behind the overlay: the system Settings app.
   adb shell am start -a android.settings.SETTINGS
   sleep 3
   adb shell am start -n $PKG/$APP.AssistEntryActivity -a android.intent.action.ASSIST
-  sleep 8
+  sleep 10
+  dismiss_anr
 }
 
 for mode in light dark; do
   if [ $mode = dark ]; then adb shell cmd uimode night yes; sleep 2; fi
   adb shell am start -a android.settings.SETTINGS; sleep 3
-  # Video of the whole run in this mode (screenrecord stops by itself after 170 s).
-  adb shell screenrecord --bit-rate 8000000 --time-limit 170 /sdcard/rec-$mode.mp4 &
-  REC=$!
-  sleep 1
   # Where a word sits in Settings (before the overlay covers it).
   WORD=$(center "Network & internet"); [ -z "$WORD" ] && WORD=$(center "Battery")
   echo "word: $WORD"
@@ -114,12 +119,7 @@ for mode in light dark; do
   dump > "$OUT/15-$mode-translate.xml"
   adb shell input keyevent KEYCODE_BACK; sleep 2
   adb shell input keyevent KEYCODE_BACK; sleep 2
-  tap_text "Close"; sleep 2
-  adb shell pkill -INT screenrecord || true
-  sleep 3
-  wait $REC 2>/dev/null || true
-  adb pull /sdcard/rec-$mode.mp4 "$OUT/video-$mode.mp4" || echo "no video for $mode"
-  adb shell am force-stop $PKG
+  tap_text "Close"; sleep 3
   adb shell input keyevent KEYCODE_HOME; sleep 1
 done
 adb logcat -d | grep -iE "searchandtranslate|AndroidRuntime" | tail -300 > "$OUT/logcat.txt"

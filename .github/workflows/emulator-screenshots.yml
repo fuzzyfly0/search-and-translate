@@ -30,7 +30,7 @@ jobs:
         with:
           name: release-apk
           path: apk
-          run-id: ${{ inputs.apk_run_id || '48008683979' }}
+          run-id: ${{ inputs.apk_run_id || '48015250754' }}
           github-token: ${{ github.token }}
       - name: Pick the 64-bit APK
         run: cp apk/app-arm64-v8a-release.apk app.apk
