@@ -604,47 +604,6 @@ internal fun SearchSettingsContent() {
 @Composable
 private fun SearchSettingsContent(state: OverlaySettingsState) {
     Column {
-            var circleAction by remember { mutableStateOf(state.uiPreferences.getCircleAction()) }
-            // No line before "Search Engines": both are parts of the one Search section.
-            SettingsGroup(divider = false) {
-                Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                    // Flush with the section title, like Circle to Share's sub-headings.
-                    Text(
-                        text = stringResource(R.string.setting_circle_action_title),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
-                    listOf(
-                        UIPreferences.CIRCLE_ACTION_ASK to R.string.setting_circle_action_ask,
-                        UIPreferences.CIRCLE_ACTION_TRANSLATE to R.string.setting_circle_action_translate,
-                        UIPreferences.CIRCLE_ACTION_SEARCH to R.string.setting_circle_action_search,
-                    ).forEach { (value, label) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    circleAction = value
-                                    state.uiPreferences.setCircleAction(value)
-                                }
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = circleAction == value,
-                                onClick = {
-                                    circleAction = value
-                                    state.uiPreferences.setCircleAction(value)
-                                }
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(label),
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                        }
-                    }
-                }
-            }
             // Order of the search engine tabs (Multi-Search)
             val engineOrder = remember {
                 val preferred = state.uiPreferences.getSearchEngineOrder()?.split(",") ?: emptyList()
@@ -667,7 +626,7 @@ private fun SearchSettingsContent(state: OverlaySettingsState) {
                 if (on) disabledEngines.remove(engine.name) else if (engine.name !in disabledEngines) disabledEngines.add(engine.name)
                 state.uiPreferences.setDisabledSearchEngines(disabledEngines.toSet())
             }
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             SettingsSectionHeader(title = stringResource(R.string.section_search_engines))
             Text(
                 text = stringResource(R.string.hint_tab_sequence),

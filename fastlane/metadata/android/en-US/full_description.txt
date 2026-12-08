@@ -2,7 +2,7 @@ Search & Translate: draw a circle around anything on your screen, then search it
 
 SEARCH
 • Circle to select, or search the whole screen
-• After circling, choose Search or Translate (or set a default in Settings › Search)
+• After circling, choose Search or Translate
 • Image search with Google, Bing and TinEye
 • Share the circled area or the whole screen, also from the search results
 • Select text on the frozen screen, then copy, share, search or translate it

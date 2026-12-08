@@ -304,10 +304,6 @@
     <string name="home_statusbar_ypos">Vertical position</string>
     <string name="trigger_qs_title">Quick Settings tile</string>
     <string name="trigger_hw_notice">These launch methods need the accessibility service enabled.</string>
-    <string name="setting_circle_action_title">After circling an area</string>
-    <string name="setting_circle_action_ask">Ask: Search or Translate</string>
-    <string name="setting_circle_action_translate">Always translate in place</string>
-    <string name="setting_circle_action_search">Always search</string>
     <string name="circle_choice_search">Search</string>
     <string name="circle_choice_translate">Translate</string>
     <string name="label_translator_title">Translator</string>
@@ -326,7 +322,7 @@
     <string name="how_to_open_status_bar">Double-tap the top of the screen (status bar). Needs Accessibility (Setup).</string>
     <string name="how_to_open_shortcut">Accessibility shortcut: the accessibility button or the volume keys, set in Android\'s accessibility settings.</string>
     <string name="how_to_open_overlay">Custom overlay: your own tap zones on the screen edges, below.</string>
-    <string name="search_intro">What happens after you circle an area, and which engines show up as result tabs. The circled image goes straight to each engine, with nothing in between.</string>
+    <string name="search_intro">Which search engines show up as result tabs. The circled image goes straight to each engine, with nothing in between.</string>
     <string name="translator_intro">Text recognition and translation run on your phone, offline. Download a language pack once in the translator settings.</string>
     <string name="about_text">Search &amp; Translate is free and open source (GPL-3.0). No ads, no tracking, no account.</string>
     <string name="about_send_feedback">Send feedback</string>

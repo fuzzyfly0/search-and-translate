@@ -1050,30 +1050,19 @@ fun SearchAndTranslateScreen(
             )
 
             if (rect.width() > 10 && rect.height() > 10) {
-                // Circle action: translate in place, ask (Search | Translate chooser),
-                // or fall through to the normal search below.
+                // A circle always waits for the choice in the pill (Search | Translate); there
+                // is no setting for it any more. Too small to crop: the normal search below.
                 if (bmp != null) {
                     val t = fitMapping(viewW.toFloat(), viewH.toFloat(), bmp.width.toFloat(), bmp.height.toFloat())
                     val region = fitCrop(rect, t, bmp.width, bmp.height)
-                    when (uiPreferences.getCircleAction()) {
-                        UIPreferences.CIRCLE_ACTION_TRANSLATE -> {
-                            selectionRect = rect
-                            if (startLassoTranslate(bmp, region)) {
-                                currentPathPoints.clear()
-                                return
-                            }
-                        }
-                        UIPreferences.CIRCLE_ACTION_ASK -> {
-                            if (region.width() > 10 && region.height() > 10) {
-                                selectionRect = rect
-                                selectedBitmap = null
-                                isSearching = false
-                                currentPathPoints.clear()
-                                pendingChoiceRegion = region
-                                scope.launch { selectionAnim.animateTo(1f, tween(600)) }
-                                return
-                            }
-                        }
+                    if (region.width() > 10 && region.height() > 10) {
+                        selectionRect = rect
+                        selectedBitmap = null
+                        isSearching = false
+                        currentPathPoints.clear()
+                        pendingChoiceRegion = region
+                        scope.launch { selectionAnim.animateTo(1f, tween(600)) }
+                        return
                     }
                 }
                 selectionRect = rect
