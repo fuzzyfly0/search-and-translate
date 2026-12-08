@@ -132,14 +132,17 @@ private class SelectionActionModeCallback(
   // Share through the host (offered in the toolbar's ⋮ overflow); null = no Share.
   private val onShare: ((String) -> Unit)? = null,
   private val shareLabel: String = "Share",
+  // The app's own (English) labels, not the system's translated ones.
+  private val copyLabel: String = "Copy",
+  private val selectAllLabel: String = "Select all",
 ) : ActionMode.Callback2() {
   override fun onCreateActionMode(
     mode: ActionMode,
     menu: Menu,
   ): Boolean {
-    menu.add(0, MENU_COPY, 0, android.R.string.copy)
+    menu.add(0, MENU_COPY, 0, copyLabel)
     if (copyAndSelectAllOnly) {
-      menu.add(0, MENU_SELECT_ALL, 1, android.R.string.selectAll)
+      menu.add(0, MENU_SELECT_ALL, 1, selectAllLabel)
       // Share sits in the system toolbar's ⋮ list, as in the Google app.
       if (onShare != null) {
         menu.add(0, MENU_SHARE, 2, shareLabel).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
@@ -257,6 +260,8 @@ fun WordSelectionOverlay(
   // Share in the floating bar's ⋮ overflow, handled by the host; null = no Share.
   onShareText: ((String) -> Unit)? = null,
   shareLabel: String = "Share",
+  copyLabel: String = "Copy",
+  selectAllLabel: String = "Select all",
   onSelectedTextChanged: (String) -> Unit = {},
   // Bounds of the selected words in image pixels (null when nothing is selected).
   onSelectionBoundsChanged: (android.graphics.Rect?) -> Unit = {},
@@ -375,6 +380,8 @@ fun WordSelectionOverlay(
               },
               onShare = onShareText,
               shareLabel = shareLabel,
+              copyLabel = copyLabel,
+              selectAllLabel = selectAllLabel,
             ),
             ActionMode.TYPE_FLOATING,
           )
