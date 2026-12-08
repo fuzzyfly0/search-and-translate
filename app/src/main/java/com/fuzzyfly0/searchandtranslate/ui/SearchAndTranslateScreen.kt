@@ -858,9 +858,8 @@ fun SearchAndTranslateScreen(
         val cutout = android.graphics.Rect(region).apply {
             if (width() > 4 * insetPx && height() > 4 * insetPx) inset(insetPx, insetPx)
         }
-        val bracketRadius = minOf(48f, minOf(region.width(), region.height()) / scale / 2f)
-        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostCutoutCornerPx =
-            (bracketRadius - TRANSLATE_CUTOUT_INSET_PX).toInt().coerceAtLeast(0)
+        // Square corners, like the brackets.
+        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostCutoutCornerPx = 0
         val translatorService = a11yTranslator()
         if (translatorService != null) {
             isTranslatorMode = true
@@ -2325,64 +2324,25 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCircleBrackets(
     val bottom = rect.bottom.toFloat() + outset
     val width = right - left
     val height = bottom - top
-    // Constant corner look for every frame size: fixed radius and fixed
-    // arm length (what a small square frame used to draw), clamped only
-    // so frames smaller than the radius/arm still render correctly.
-    val maxRadius = min(width, height) / 2f
-    val cornerRadius = min(48f, maxRadius)
-    val armLength = max(cornerRadius, min(64f, maxRadius))
+    // Square, sharp corners: a fixed arm length for every frame size, clamped only so
+    // frames smaller than two arms still render correctly.
+    val cornerRadius = 0f
+    val armLength = min(64f, min(width, height) / 2f)
 
-    // Top Left
-    val tlPath = Path().apply {
-        moveTo(left, top + armLength)
-        lineTo(left, top + cornerRadius)
-        arcTo(
-            rect = androidx.compose.ui.geometry.Rect(left, top, left + 2 * cornerRadius, top + 2 * cornerRadius),
-            startAngleDegrees = 180f,
-            sweepAngleDegrees = 90f,
-            forceMoveTo = false
-        )
-        lineTo(left + armLength, top)
+    fun corner(x: Float, y: Float, dx: Float, dy: Float) = Path().apply {
+        // (x, y): the corner; dx / dy: directions of the two arms.
+        moveTo(x, y + dy * armLength)
+        lineTo(x, y)
+        lineTo(x + dx * armLength, y)
     }
-    // Top Right
-    val trPath = Path().apply {
-        moveTo(right - armLength, top)
-        lineTo(right - cornerRadius, top)
-        arcTo(
-            rect = androidx.compose.ui.geometry.Rect(right - 2 * cornerRadius, top, right, top + 2 * cornerRadius),
-            startAngleDegrees = 270f,
-            sweepAngleDegrees = 90f,
-            forceMoveTo = false
-        )
-        lineTo(right, top + armLength)
-    }
-    // Bottom Right
-    val brPath = Path().apply {
-        moveTo(right, bottom - armLength)
-        lineTo(right, bottom - cornerRadius)
-        arcTo(
-            rect = androidx.compose.ui.geometry.Rect(right - 2 * cornerRadius, bottom - 2 * cornerRadius, right, bottom),
-            startAngleDegrees = 0f,
-            sweepAngleDegrees = 90f,
-            forceMoveTo = false
-        )
-        lineTo(right - armLength, bottom)
-    }
-    // Bottom Left
-    val blPath = Path().apply {
-        moveTo(left + armLength, bottom)
-        lineTo(left + cornerRadius, bottom)
-        arcTo(
-            rect = androidx.compose.ui.geometry.Rect(left, bottom - 2 * cornerRadius, left + 2 * cornerRadius, bottom),
-            startAngleDegrees = 90f,
-            sweepAngleDegrees = 90f,
-            forceMoveTo = false
-        )
-        lineTo(left, bottom - armLength)
-    }
+    val tlPath = corner(left, top, 1f, 1f)
+    val trPath = corner(right, top, -1f, 1f)
+    val brPath = corner(right, bottom, -1f, -1f)
+    val blPath = corner(left, bottom, 1f, -1f)
 
     val bracketAlpha = progress
-    val bracketStroke = Stroke(width = 12f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    // Square ends and a mitred (pointed) corner.
+    val bracketStroke = Stroke(width = 12f, cap = StrokeCap.Butt, join = StrokeJoin.Miter)
     
     // Draw Brackets (Solid White)
     listOf(tlPath, trPath, brPath, blPath).forEach { p ->
