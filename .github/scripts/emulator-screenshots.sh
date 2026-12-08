@@ -34,6 +34,7 @@ adb shell cmd uimode night no
 adb shell am start -n $PKG/$APP.MainActivity
 sleep 4; dismiss_anr
 shot 01-settings-light 2
+tap_text "Search"; sleep 1
 adb shell input swipe 540 1800 540 700 300
 shot 02-settings-light-scrolled 2
 adb shell cmd uimode night yes
@@ -41,6 +42,7 @@ sleep 2
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/$APP.MainActivity
 shot 03-settings-dark 5
+tap_text "Search"; sleep 1
 adb shell input swipe 540 1800 540 700 300
 shot 04-settings-dark-scrolled 2
 adb shell cmd uimode night no
