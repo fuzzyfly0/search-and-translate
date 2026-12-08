@@ -977,12 +977,21 @@ fun SearchAndTranslateScreen(
             searchNow()
         }
     }
-    androidx.compose.runtime.SideEffect {
-        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostSearchLabel = context.getString(R.string.label_search)
-        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostTranslateLabel = context.getString(R.string.label_translate)
-        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostCloseLabel = context.getString(R.string.cd_close)
-        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostSearchClick = { searchAfterTranslate = true }
-        dev.davidv.translator.overlayChrome.OverlayChromeFactory.hostCloseAllClick = { animatedClose() }
+    // Static hooks: set once and cleared when this screen goes, so the closed overlay
+    // (its activity and state) is not kept alive by them.
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val factory = dev.davidv.translator.overlayChrome.OverlayChromeFactory
+        val onSearch: () -> Unit = { searchAfterTranslate = true }
+        val onCloseAll: () -> Unit = { animatedClose() }
+        factory.hostSearchLabel = context.getString(R.string.label_search)
+        factory.hostTranslateLabel = context.getString(R.string.label_translate)
+        factory.hostCloseLabel = context.getString(R.string.cd_close)
+        factory.hostSearchClick = onSearch
+        factory.hostCloseAllClick = onCloseAll
+        onDispose {
+            if (factory.hostSearchClick === onSearch) factory.hostSearchClick = null
+            if (factory.hostCloseAllClick === onCloseAll) factory.hostCloseAllClick = null
+        }
     }
 
     /** The system took the touch over (Home / Back gesture): drop the half-drawn stroke. */
