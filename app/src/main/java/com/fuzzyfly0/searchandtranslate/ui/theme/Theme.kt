@@ -69,18 +69,23 @@ fun SearchAndTranslateTheme(
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    // Fixed app colours (light orange accents like the logo), no Material You
-    // wallpaper colours — the same palette as the translator screens and overlay chrome.
-    @Suppress("UNUSED_VARIABLE")
-    val ignoredDynamic = dynamicColor
-    val colorScheme = dev.davidv.translator.ui.theme.AppColorSchemes.forDark(darkTheme)
+    // Like Android's own Settings: the system (Material You) colours on Android 12+,
+    // the neutral Google palette before that. The overlay pills keep their own colours.
+    val context = LocalContext.current
+    val colorScheme =
+        if (dynamicColor) dev.davidv.translator.ui.theme.AppColorSchemes.system(context, darkTheme)
+        else dev.davidv.translator.ui.theme.AppColorSchemes.forDark(darkTheme)
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             // The assistant session's window isn't an activity: it keeps its own bars.
             val window = (view.context as? Activity)?.window ?: return@SideEffect
-            window.statusBarColor = colorScheme.primary.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkTheme
+            // Like Android's Settings: the status bar in the page's own background (the
+            // overlay keeps it clear over its screenshot), dark icons in light mode.
+            val translucent = view.context is com.fuzzyfly0.searchandtranslate.OverlayActivity
+            window.statusBarColor =
+                if (translucent) android.graphics.Color.TRANSPARENT else colorScheme.surface.toArgb()
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }
 

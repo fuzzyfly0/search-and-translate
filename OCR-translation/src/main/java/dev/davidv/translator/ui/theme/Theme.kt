@@ -48,10 +48,10 @@ fun TranslatorTheme(
   dynamicColor: Boolean = true,
   content: @Composable () -> Unit,
 ) {
-  // Fixed app colours (light orange accents), no Material You wallpaper colours.
-  @Suppress("UNUSED_VARIABLE")
-  val ignoredDynamic = dynamicColor
-  val colorScheme = AppColorSchemes.forDark(darkTheme)
+  // Like Android's own Settings: the system (Material You) colours on Android 12+.
+  val context = androidx.compose.ui.platform.LocalContext.current
+  val colorScheme =
+    if (dynamicColor) AppColorSchemes.system(context, darkTheme) else AppColorSchemes.forDark(darkTheme)
 
   MaterialTheme(
     colorScheme = colorScheme,

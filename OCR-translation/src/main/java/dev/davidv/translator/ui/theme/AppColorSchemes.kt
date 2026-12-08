@@ -82,4 +82,19 @@ object AppColorSchemes {
     )
 
   fun forDark(dark: Boolean): ColorScheme = if (dark) Dark else Light
+
+  /**
+   * Like Android's own Settings: the system colours (Material You, from the wallpaper)
+   * on Android 12+, the neutral Google palette above on older versions.
+   */
+  fun system(
+    context: android.content.Context,
+    dark: Boolean,
+  ): ColorScheme =
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+      if (dark) androidx.compose.material3.dynamicDarkColorScheme(context)
+      else androidx.compose.material3.dynamicLightColorScheme(context)
+    } else {
+      forDark(dark)
+    }
 }
