@@ -25,7 +25,7 @@
 
     <!-- Laid over the assistant window's own theme: Android's floating text toolbar picks
          its light or dark look from this attribute of the window. -->
-    <style name="ThemeOverlay.SearchAndTranslate.FloatingToolbar">
+    <style name="ThemeOverlay.SearchAndTranslate.FloatingToolbar" parent="">
         <item name="android:isLightTheme">false</item>
     </style>
 </resources>
