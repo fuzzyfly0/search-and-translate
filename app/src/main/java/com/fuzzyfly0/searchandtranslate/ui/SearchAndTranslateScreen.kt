@@ -1895,12 +1895,11 @@ fun SearchAndTranslateScreen(
                                 rect.bottom.toFloat()
                             )
                             
-                            // Punch the hole
-                            drawRoundRect(
+                            // Punch the hole: square, like the brackets around it.
+                            drawRect(
                                 color = Color.Transparent,
                                 topLeft = holeRect.topLeft,
                                 size = holeRect.size,
-                                cornerRadius = CornerRadius(min(48f, min(holeRect.width, holeRect.height) / 2f)),
                                 blendMode = androidx.compose.ui.graphics.BlendMode.Clear
                             )
                         }
