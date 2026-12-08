@@ -61,6 +61,10 @@ open_overlay() {
 for mode in light dark; do
   if [ $mode = dark ]; then adb shell cmd uimode night yes; sleep 2; fi
   adb shell am start -a android.settings.SETTINGS; sleep 3
+  # Video of the whole run in this mode (screenrecord stops by itself after 170 s).
+  adb shell screenrecord --bit-rate 8000000 --time-limit 170 /sdcard/rec-$mode.mp4 &
+  REC=$!
+  sleep 1
   # Where a word sits in Settings (before the overlay covers it).
   WORD=$(center "Network & internet"); [ -z "$WORD" ] && WORD=$(center "Battery")
   echo "word: $WORD"
@@ -111,6 +115,10 @@ for mode in light dark; do
   adb shell input keyevent KEYCODE_BACK; sleep 2
   adb shell input keyevent KEYCODE_BACK; sleep 2
   tap_text "Close"; sleep 2
+  adb shell pkill -INT screenrecord || true
+  sleep 3
+  wait $REC 2>/dev/null || true
+  adb pull /sdcard/rec-$mode.mp4 "$OUT/video-$mode.mp4" || echo "no video for $mode"
   adb shell am force-stop $PKG
   adb shell input keyevent KEYCODE_HOME; sleep 1
 done
