@@ -87,6 +87,12 @@ android {
             )
             // One line: F-Droid strips lines mentioning signingConfig before building.
             signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile?.exists() == true }
+            // `-Ppreview` (CI "Run workflow" with preview): own package, installs next to the app.
+            if (project.hasProperty("preview")) {
+                applicationIdSuffix = ".preview"
+                versionNameSuffix = "-preview"
+                resValue("string", "app_name", "S&amp;T Preview")
+            }
         }
         
         getByName("debug") {
