@@ -67,60 +67,69 @@ open_overlay() {
   dismiss_anr
 }
 
+# A closed path in one shell call (one gesture), centred at $1,$2, radii $3 x $4.
+circle() {
+  local cmd="input motionevent DOWN $(( $1 + $3 )) $2"
+  for a in $(seq 15 15 375); do
+    x=$(python3 -c "import math;print(int($1+$3*math.cos(math.radians($a))))")
+    y=$(python3 -c "import math;print(int($2+$4*math.sin(math.radians($a))))")
+    cmd="$cmd; input motionevent MOVE $x $y"
+  done
+  adb shell "$cmd; input motionevent UP $(( $1 + $3 )) $2"
+}
+close_overlay() { tap_text "Close"; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 1; }
+
+W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${W%x*}; SH=${W#*x}
 for mode in light dark; do
-  if [ $mode = dark ]; then adb shell cmd uimode night yes; sleep 2; fi
+  if [ $mode = dark ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
+  sleep 2
   adb shell am start -a android.settings.SETTINGS; sleep 3
   # Where a word sits in Settings (before the overlay covers it).
-  WORD=$(center "Network & internet"); [ -z "$WORD" ] && WORD=$(center "Battery")
+  WORD=$(center "Network & internet")
   echo "word: $WORD"
-  open_overlay
+
+  # 1. Bottom pill; then selected text with its bar and the ⋮ list.
+  open_overlay; sleep 12
   shot 10-$mode-overlay 1
-  # Long press a word: text selection with its bar.
   if [ -n "$WORD" ]; then
     set -- $WORD
     adb shell input swipe $1 $2 $1 $2 900
-    shot 11-$mode-text-selected 2
+    sleep 2
     SA=$(center "Select all")
+    if [ -z "$SA" ]; then adb shell input tap $1 $2; sleep 2; SA=$(center "Select all"); fi
+    shot 11-$mode-text-selected 1
     if [ -n "$SA" ]; then
       set -- $SA
       # ⋮ sits right of "Select all": 22dp ≈ 60px past its right edge.
       adb shell input tap $(( $5 + 60 )) $2
       shot 12-$mode-text-overflow 2
+    else
+      echo "no text bar"
     fi
-    adb shell input keyevent KEYCODE_BACK; sleep 1
-    adb shell input keyevent KEYCODE_BACK; sleep 1
   fi
-  # Draw a circle in the upper half: the bar must sit below it.
-  W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${W%x*}; SH=${W#*x}
-  cx=$(( SW / 2 )); cy=$(( SH / 4 )); r=$(( SW / 4 ))
-  adb shell input motionevent DOWN $(( cx + r )) $cy
-  for a in $(seq 10 10 370); do
-    x=$(python3 -c "import math;print(int($cx+$r*math.cos(math.radians($a))))")
-    y=$(python3 -c "import math;print(int($cy+$r*0.6*math.sin(math.radians($a))))")
-    adb shell input motionevent MOVE $x $y
-  done
-  adb shell input motionevent UP $(( cx + r )) $cy
-  shot 13-$mode-circle-upper 3
-  adb shell input keyevent KEYCODE_BACK; sleep 1
-  # Circle in the lower half: the bar above it.
-  cy=$(( SH * 3 / 5 ))
-  adb shell input motionevent DOWN $(( cx + r )) $cy
-  for a in $(seq 10 10 370); do
-    x=$(python3 -c "import math;print(int($cx+$r*math.cos(math.radians($a))))")
-    y=$(python3 -c "import math;print(int($cy+$r*0.6*math.sin(math.radians($a))))")
-    adb shell input motionevent MOVE $x $y
-  done
-  adb shell input motionevent UP $(( cx + r )) $cy
-  shot 14-$mode-circle-lower 3
-  adb shell input keyevent KEYCODE_BACK; sleep 1
-  # Translate the whole screen: language pill above the bottom pill.
+  close_overlay
+
+  # 2. Circle in the upper half: the bar below it.
+  adb shell am start -a android.settings.SETTINGS; sleep 3
+  open_overlay; sleep 12
+  circle $(( SW / 2 )) $(( SH / 4 )) $(( SW / 4 )) $(( SH / 12 ))
+  shot 13-$mode-circle-upper 4
+  close_overlay
+
+  # 3. Circle in the lower half: the bar above it.
+  adb shell am start -a android.settings.SETTINGS; sleep 3
+  open_overlay; sleep 12
+  circle $(( SW / 2 )) $(( SH * 3 / 5 )) $(( SW / 4 )) $(( SH / 12 ))
+  shot 14-$mode-circle-lower 4
+  close_overlay
+
+  # 4. Translate the whole screen: language pill above the bottom pill.
+  adb shell am start -a android.settings.SETTINGS; sleep 3
+  open_overlay; sleep 12
   tap_text "Translate"
-  shot 15-$mode-translate 8
+  shot 15-$mode-translate 15
   dump > "$OUT/15-$mode-translate.xml"
-  adb shell input keyevent KEYCODE_BACK; sleep 2
-  adb shell input keyevent KEYCODE_BACK; sleep 2
-  tap_text "Close"; sleep 3
-  adb shell input keyevent KEYCODE_HOME; sleep 1
+  close_overlay
 done
 adb logcat -d | grep -iE "searchandtranslate|AndroidRuntime" | tail -300 > "$OUT/logcat.txt"
 ls -l "$OUT"
