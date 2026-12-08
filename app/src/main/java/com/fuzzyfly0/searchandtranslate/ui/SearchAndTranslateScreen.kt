@@ -1448,6 +1448,9 @@ fun SearchAndTranslateScreen(
     }
 
     // Back Handler Logic
+    // A circle dropped with Back fades out (150 ms) together with Android's toolbar, which
+    // plays its own exit of that length; the toolbar is closed at the start of it.
+    var circleDismissing by remember { mutableStateOf(false) }
     BackHandler(enabled = true) {
         if (isTranslatorMode) {
             // An open language picker closes first; the translation stays.
@@ -1477,12 +1480,17 @@ fun SearchAndTranslateScreen(
         } else if (selectionRect != null || pendingChoiceRegion != null || currentPathPoints.isNotEmpty()) {
             // A circled area (or the Search | Translate chooser) without results:
             // Back drops the selection instead of closing the whole overlay.
-            selectionRect = null
-            selectedBitmap = null
-            pendingChoiceRegion = null
-            isSearching = false
+            if (circleDismissing) return@BackHandler
+            circleDismissing = true
             currentPathPoints.clear()
-            scope.launch { selectionAnim.snapTo(0f) }
+            scope.launch {
+                selectionAnim.animateTo(0f, tween(150))
+                selectionRect = null
+                selectedBitmap = null
+                pendingChoiceRegion = null
+                isSearching = false
+                circleDismissing = false
+            }
         } else if (wordSelected) {
             restoreWordSelection = null
             wordSelectionClearSignal++
@@ -1884,12 +1892,14 @@ fun SearchAndTranslateScreen(
                                 rect.bottom.toFloat()
                             )
                             
-                            // Punch the hole: square, like the brackets around it.
+                            // Punch the hole: square, like the brackets around it. It fades in and
+                            // out with the brackets (DstOut erases the scrim by the alpha).
                             drawRect(
-                                color = Color.Transparent,
+                                color = Color.Black,
                                 topLeft = holeRect.topLeft,
                                 size = holeRect.size,
-                                blendMode = androidx.compose.ui.graphics.BlendMode.Clear
+                                alpha = progress.coerceIn(0f, 1f),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstOut
                             )
                         }
                     }
@@ -1954,7 +1964,8 @@ fun SearchAndTranslateScreen(
                         val circleRegion = pendingChoiceRegion
                         val circleRect = selectionRect
                         if (circleRegion != null && circleRect != null && selectedBitmap == null &&
-                            !wordSelected && !isSearching && !isTranslatorMode && canvasSizePx.width > 0
+                            !wordSelected && !isSearching && !isTranslatorMode && canvasSizePx.width > 0 &&
+                            !circleDismissing
                         ) {
                             val shot = screenshot
                             androidx.compose.runtime.key(circleRegion) {
@@ -2035,6 +2046,8 @@ fun SearchAndTranslateScreen(
                                     else dev.davidv.translator.ui.components.SelectionTextActions.share(context, text)
                                 },
                                 shareLabel = stringResource(R.string.label_share),
+                                copyLabel = stringResource(R.string.label_copy),
+                                selectAllLabel = stringResource(R.string.label_select_all),
                                 selectAllSignal = wordSelectAllSignal,
                                 onSelectedTextChanged = { selectedWordsText = it },
                                 onSelectionBoundsChanged = { selectedWordsBounds = it },

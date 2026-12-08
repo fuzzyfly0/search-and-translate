@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -308,12 +309,8 @@ fun WordSelectionOverlay(
   // 0 is the initial "no clear requested" value.
   // As with select-all: only a clear requested while this overlay is shown counts.
   val clearAtStart = remember { clearSelectionSignal }
-  LaunchedEffect(clearSelectionSignal) {
-    if (clearSelectionSignal != clearAtStart) {
-      selStart = null
-      selEnd = null
-    }
-  }
+  // Fades the selection out on a host clear, in step with Android's toolbar (see below).
+  val clearFade = remember { androidx.compose.animation.core.Animatable(1f) }
   // Pills, handles, bounds and copy text all come from translator-rs in one call, so this overlay
   // and the Qt one cannot disagree about what a drag selected.
   val selection =
@@ -349,6 +346,19 @@ fun WordSelectionOverlay(
 
   // Drive the floating action bar: present while there's a selection and no active drag.
   var actionMode by remember { mutableStateOf<ActionMode?>(null) }
+  LaunchedEffect(clearSelectionSignal) {
+    if (clearSelectionSignal != clearAtStart) {
+      if (selStart != null) {
+        // Android's floating toolbar plays its own short (~150 ms) exit when it closes:
+        // the selection fades out over the same time, so both go together.
+        actionMode?.finish()
+        clearFade.animateTo(0f, androidx.compose.animation.core.tween(150))
+      }
+      selStart = null
+      selEnd = null
+      clearFade.snapTo(1f)
+    }
+  }
   // The bar's anchor follows every selection change, also ones made without a touch here
   // (Select all, a double tap, a restored selection).
   LaunchedEffect(selection, layoutCoords) {
@@ -400,6 +410,7 @@ fun WordSelectionOverlay(
   Canvas(
     modifier =
       modifier
+        .graphicsLayer { alpha = clearFade.value }
         .onGloballyPositioned { layoutCoords = it }
         .pointerInput(words, imageWidth, imageHeight) {
           val slop = viewConfiguration.touchSlop
