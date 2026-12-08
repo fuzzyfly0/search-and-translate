@@ -166,6 +166,9 @@ class AssistOverlaySession(context: Context) :
         savedStateController.performRestore(null)
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
         current = this
+        // Android's floating text toolbar (selected text, circle) takes its light / dark look
+        // from this window's theme, the session's own one: follow the system's dark mode.
+        window?.window?.context?.theme?.applyStyle(R.style.ThemeOverlay_SearchAndTranslate_FloatingToolbar, true)
         setUpWindow()
         // Predictive back: the window's back gesture drives the screen's handlers with
         // progress (as in an activity), so translation windows can make way for the

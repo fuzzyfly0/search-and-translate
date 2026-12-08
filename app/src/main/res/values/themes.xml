@@ -32,4 +32,10 @@
         <!-- No window open/close animation: the overlay animates only its bottom pill. -->
         <item name="android:windowAnimationStyle">@null</item>
     </style>
+
+    <!-- Laid over the assistant window's own theme: Android's floating text toolbar picks
+         its light or dark look from this attribute of the window. -->
+    <style name="ThemeOverlay.SearchAndTranslate.FloatingToolbar">
+        <item name="android:isLightTheme">true</item>
+    </style>
 </resources>

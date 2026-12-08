@@ -22,4 +22,10 @@
 
     <!-- Dark window theme in dark mode, so WebViews (search results) render pages dark too. -->
     <style name="Theme.SearchAndTranslate" parent="android:Theme.DeviceDefault.NoActionBar" />
+
+    <!-- Laid over the assistant window's own theme: Android's floating text toolbar picks
+         its light or dark look from this attribute of the window. -->
+    <style name="ThemeOverlay.SearchAndTranslate.FloatingToolbar">
+        <item name="android:isLightTheme">false</item>
+    </style>
 </resources>
