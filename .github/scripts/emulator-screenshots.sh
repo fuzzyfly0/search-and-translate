@@ -85,11 +85,11 @@ for mode in light dark; do
   sleep 2
   adb shell am start -a android.settings.SETTINGS; sleep 3
   # Where a word sits in Settings (before the overlay covers it).
-  WORD=$(center "Network & internet")
+  WORD=$(center "Battery")
   echo "word: $WORD"
 
   # 1. Bottom pill; then selected text with its bar and the ⋮ list.
-  open_overlay; sleep 12
+  open_overlay; sleep 60
   shot 10-$mode-overlay 1
   if [ -n "$WORD" ]; then
     set -- $WORD
@@ -111,14 +111,14 @@ for mode in light dark; do
 
   # 2. Circle in the upper half: the bar below it.
   adb shell am start -a android.settings.SETTINGS; sleep 3
-  open_overlay; sleep 12
+  open_overlay; sleep 60
   circle $(( SW / 2 )) $(( SH / 4 )) $(( SW / 4 )) $(( SH / 12 ))
   shot 13-$mode-circle-upper 4
   close_overlay
 
   # 3. Circle in the lower half: the bar above it.
   adb shell am start -a android.settings.SETTINGS; sleep 3
-  open_overlay; sleep 12
+  open_overlay; sleep 60
   circle $(( SW / 2 )) $(( SH * 3 / 5 )) $(( SW / 4 )) $(( SH / 12 ))
   shot 14-$mode-circle-lower 4
   close_overlay
