@@ -103,9 +103,8 @@ for mode in light dark; do
     if [ -z "$SA" ]; then adb shell input tap $1 $2; sleep 2; SA=$(center "Select all"); fi
     shot 11-$mode-text-selected 1
     if [ -n "$SA" ]; then
-      set -- $SA
-      # ⋮ sits right of "Select all": 22dp ≈ 60px past its right edge.
-      adb shell input tap $(( $5 + 60 )) $2
+      # The system toolbar's ⋮ button.
+      tap_text "More options"
       shot 12-$mode-text-overflow 2
     else
       echo "no text bar"
@@ -118,6 +117,8 @@ for mode in light dark; do
   open_overlay; sleep 40
   circle $(( SW / 2 )) $(( SH / 4 )) $(( SW / 4 )) $(( SH / 12 ))
   shot 13-$mode-circle-upper 4
+  tap_text "More options"
+  shot 13b-$mode-circle-overflow 2
   close_overlay
 
   # 3. Circle in the lower half: the bar above it.

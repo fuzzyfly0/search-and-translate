@@ -129,6 +129,9 @@ private class SelectionActionModeCallback(
   // Copy and Select all only (like a text field); the host offers share and search itself.
   private val copyAndSelectAllOnly: Boolean = false,
   private val onSelectAll: () -> Unit = {},
+  // Share through the host (offered in the toolbar's ⋮ overflow); null = no Share.
+  private val onShare: ((String) -> Unit)? = null,
+  private val shareLabel: String = "Share",
 ) : ActionMode.Callback2() {
   override fun onCreateActionMode(
     mode: ActionMode,
@@ -137,6 +140,10 @@ private class SelectionActionModeCallback(
     menu.add(0, MENU_COPY, 0, android.R.string.copy)
     if (copyAndSelectAllOnly) {
       menu.add(0, MENU_SELECT_ALL, 1, android.R.string.selectAll)
+      // Share sits in the system toolbar's ⋮ list, as in the Google app.
+      if (onShare != null) {
+        menu.add(0, MENU_SHARE, 2, shareLabel).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+      }
     } else {
       menu.add(0, MENU_SHARE, 1, "Share")
       menu.add(0, MENU_SEARCH, 2, "Web search")
@@ -162,6 +169,12 @@ private class SelectionActionModeCallback(
       }
       MENU_COPY -> copyToClipboard(context, text)
       MENU_SHARE -> {
+        val share = onShare
+        if (share != null) {
+          share(text)
+          mode.finish()
+          return true
+        }
         val intent =
           Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -192,7 +205,25 @@ private class SelectionActionModeCallback(
     view: View,
     outRect: android.graphics.Rect,
   ) {
-    outRect.set(rectProvider())
+    outRect.set(floatingToolbarAnchor(rectProvider(), view))
+  }
+}
+
+/**
+ * Where the system's floating toolbar should anchor for [rect] (window px): in the upper
+ * half of the screen it goes below the area, in the lower half above it. The toolbar
+ * prefers the space above its content rect, so for the upper half the rect is stretched
+ * up to the top edge: no room above, it goes below.
+ */
+fun floatingToolbarAnchor(
+  rect: android.graphics.Rect,
+  view: View,
+): android.graphics.Rect {
+  val height = view.rootView.height.takeIf { it > 0 } ?: return rect
+  return if ((rect.top + rect.bottom) / 2 < height / 2) {
+    android.graphics.Rect(rect.left, 0, rect.right, rect.bottom)
+  } else {
+    rect
   }
 }
 
@@ -223,6 +254,9 @@ fun WordSelectionOverlay(
   showActionBar: Boolean = true,
   // The floating bar offers only Copy and Select all.
   copyAndSelectAllOnly: Boolean = false,
+  // Share in the floating bar's ⋮ overflow, handled by the host; null = no Share.
+  onShareText: ((String) -> Unit)? = null,
+  shareLabel: String = "Share",
   onSelectedTextChanged: (String) -> Unit = {},
   // Bounds of the selected words in image pixels (null when nothing is selected).
   onSelectionBoundsChanged: (android.graphics.Rect?) -> Unit = {},
@@ -339,6 +373,8 @@ fun WordSelectionOverlay(
                   selEnd = words.size - 1
                 }
               },
+              onShare = onShareText,
+              shareLabel = shareLabel,
             ),
             ActionMode.TYPE_FLOATING,
           )

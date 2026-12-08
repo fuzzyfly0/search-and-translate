@@ -1961,6 +1961,56 @@ fun SearchAndTranslateScreen(
                         }
                 ) {
                     if (screenshot != null) {
+                        // A circled area: Android's own floating toolbar — Copy and Save the
+                        // area as an image, Share in its ⋮ list. Needs no text recognition.
+                        val circleRegion = pendingChoiceRegion
+                        val circleRect = selectionRect
+                        if (circleRegion != null && circleRect != null && selectedBitmap == null &&
+                            !wordSelected && !isSearching && !isTranslatorMode && canvasSizePx.width > 0
+                        ) {
+                            val shot = screenshot
+                            androidx.compose.runtime.key(circleRegion) {
+                                CircleFloatingToolbar(
+                                    rect = circleRect,
+                                    copyLabel = stringResource(R.string.label_copy),
+                                    saveLabel = stringResource(R.string.label_save),
+                                    shareLabel = stringResource(R.string.label_share),
+                                    // Same area already copied / saved: off until the circle changes.
+                                    copyDone = lastCopiedKey == "circle:$circleRegion",
+                                    saveDone = lastSavedRegion == circleRegion,
+                                    onCopy = {
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                        scope.launch {
+                                            lastCopiedKey = "circle:$circleRegion"
+                                            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                ImageUtils.copyImageToClipboard(context, ImageUtils.cropBitmap(shot, circleRegion))
+                                            }
+                                            // A failed copy can be tried again.
+                                            if (!ok) lastCopiedKey = null
+                                        }
+                                    },
+                                    onSave = {
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                        scope.launch {
+                                            lastSavedRegion = android.graphics.Rect(circleRegion)
+                                            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                runCatching {
+                                                    ImageUtils.saveToGallery(context, ImageUtils.cropBitmap(shot, circleRegion))
+                                                }.getOrDefault(false)
+                                            }
+                                            // A failed save can be tried again.
+                                            if (!ok) lastSavedRegion = null
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                context.getString(if (ok) R.string.toast_area_saved else R.string.toast_area_save_failed),
+                                                android.widget.Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
+                                    },
+                                    onShare = { shareSelection() },
+                                )
+                            }
+                        }
                         val words = instantWords
                         if (words != null) {
                             WordSelectionOverlay(
@@ -1979,9 +2029,24 @@ fun SearchAndTranslateScreen(
                                     }
                                 },
                                 clearSelectionSignal = wordSelectionClearSignal,
-                                // Own Copy / Select all bar in the pill's style (below), not
-                                // Android's floating bar with system colours.
-                                showActionBar = false,
+                                // Android's own floating text toolbar (as in the Google app):
+                                // Copy, Select all, and Share in its ⋮ list.
+                                showActionBar = !isSearching && !isTranslatorMode,
+                                copyAndSelectAllOnly = true,
+                                onShareText = { text ->
+                                    // Through the overlay host: the overlay comes back when the
+                                    // share sheet is cancelled.
+                                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(android.content.Intent.EXTRA_TEXT, text)
+                                    }
+                                    val chooser = android.content.Intent.createChooser(send, null)
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    val host = overlayHost
+                                    if (host != null) host.startChooser(chooser)
+                                    else dev.davidv.translator.ui.components.SelectionTextActions.share(context, text)
+                                },
+                                shareLabel = stringResource(R.string.label_share),
                                 selectAllSignal = wordSelectAllSignal,
                                 onSelectedTextChanged = { selectedWordsText = it },
                                 onSelectionBoundsChanged = { selectedWordsBounds = it },
@@ -1996,109 +2061,7 @@ fun SearchAndTranslateScreen(
                                     if (range != null && range != restoreWordSelection) restoreWordSelection = null
                                 },
                             )
-                            // Copy / Select all over the selected text, styled like the pill.
-                            val bounds = selectedWordsBounds
-                            val vw = canvasSizePx.width.toFloat()
-                            val vh = canvasSizePx.height.toFloat()
-                            val sc = if (vw > 0f) min(vw / words.imageWidth, vh / words.imageHeight) else 1f
-                            val ox = (vw - words.imageWidth * sc) / 2f
-                            val oy = (vh - words.imageHeight * sc) / 2f
-                            val circleRegion = pendingChoiceRegion
-                            val showBar = canvasSizePx.width > 0 && !isSearching && !isTranslatorMode
-                            if (showBar && wordSelected && bounds != null) {
-                                PillStyleTextBar(
-                                    anchorTop = bounds.top * sc + oy,
-                                    anchorBottom = bounds.bottom * sc + oy,
-                                    anchorCenterX = ((bounds.left + bounds.right) / 2f) * sc + ox,
-                                    viewWidth = vw,
-                                    viewHeight = vh,
-                                    bottomLimit = pillBoundsInRoot?.top ?: vh,
-                                    onBounds = { textBarBoundsInRoot = it },
-                                    items = listOf(
-                                        stringResource(R.string.label_copy) to {
-                                            dev.davidv.translator.ui.components.SelectionTextActions.copy(context, selectedWordsText)
-                                            lastCopiedKey = "words:$wordSelectionRange"
-                                        },
-                                        stringResource(R.string.label_select_all) to { wordSelectAllSignal++ },
-                                    ),
-                                    onTap = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) },
-                                    // Copy is off once that text is copied (until the selection changes);
-                                    // Select all is off when everything is selected.
-                                    disabled = buildSet {
-                                        if (lastCopiedKey == "words:$wordSelectionRange") add(stringResource(R.string.label_copy))
-                                        if (wordSelectionRange == 0..(words.sourceWords.size - 1)) add(stringResource(R.string.label_select_all))
-                                    },
-                                    // ⋮: Share the selected text (through the overlay host, so the
-                                    // overlay comes back when the share sheet is cancelled).
-                                    overflow = listOf(
-                                        stringResource(R.string.label_share) to {
-                                            val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                                type = "text/plain"
-                                                putExtra(android.content.Intent.EXTRA_TEXT, selectedWordsText)
-                                            }
-                                            val chooser = android.content.Intent.createChooser(send, null)
-                                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                            val host = overlayHost
-                                            if (host != null) host.startChooser(chooser)
-                                            else dev.davidv.translator.ui.components.SelectionTextActions.share(context, selectedWordsText)
-                                        },
-                                    ),
-                                )
-                            } else if (showBar && circleRegion != null && selectionRect != null && selectedBitmap == null) {
-                                // A circled area: Copy and Save it as an image.
-                                val rect = selectionRect!!
-                                val shot = screenshot
-                                val copyLabel = stringResource(R.string.label_copy)
-                                val saveLabel = stringResource(R.string.label_save)
-                                PillStyleTextBar(
-                                    anchorTop = rect.top.toFloat(),
-                                    anchorBottom = rect.bottom.toFloat(),
-                                    anchorCenterX = rect.exactCenterX(),
-                                    viewWidth = vw,
-                                    viewHeight = vh,
-                                    bottomLimit = pillBoundsInRoot?.top ?: vh,
-                                    onBounds = { textBarBoundsInRoot = it },
-                                    items = buildList {
-                                        add(copyLabel to {
-                                            if (shot != null) scope.launch {
-                                                lastCopiedKey = "circle:$circleRegion"
-                                                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                                    ImageUtils.copyImageToClipboard(context, ImageUtils.cropBitmap(shot, circleRegion))
-                                                }
-                                                // A failed copy can be tried again.
-                                                if (!ok) lastCopiedKey = null
-                                            }
-                                        })
-                                        add(saveLabel to {
-                                            if (shot != null) scope.launch {
-                                                lastSavedRegion = android.graphics.Rect(circleRegion)
-                                                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                                    runCatching {
-                                                        ImageUtils.saveToGallery(context, ImageUtils.cropBitmap(shot, circleRegion))
-                                                    }.getOrDefault(false)
-                                                }
-                                                // A failed save can be tried again.
-                                                if (!ok) lastSavedRegion = null
-                                                android.widget.Toast.makeText(
-                                                    context,
-                                                    context.getString(if (ok) R.string.toast_area_saved else R.string.toast_area_save_failed),
-                                                    android.widget.Toast.LENGTH_SHORT,
-                                                ).show()
-                                            }
-                                        })
-                                    },
-                                    onTap = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) },
-                                    // Same area already saved / copied: off until the circle changes.
-                                    disabled = buildSet {
-                                        if (lastSavedRegion == circleRegion) add(saveLabel)
-                                        if (lastCopiedKey == "circle:$circleRegion") add(copyLabel)
-                                    },
-                                    // ⋮: Share the circled area as an image.
-                                    overflow = listOf(stringResource(R.string.label_share) to { shareSelection() }),
-                                )
-                            } else {
-                                textBarBoundsInRoot = null
-                            }
+                            textBarBoundsInRoot = null
                         } else if (!instantOcrDone) {
                             instantRegions?.let { regions ->
                                 ScanAnimationOverlay(
@@ -2373,21 +2336,17 @@ private val shareSheetMediumFontFamily = androidx.compose.ui.text.font.FontFamil
 /** Screen px a translated circled area keeps clear of its brackets (half the stroke + gap). */
 private const val TRANSLATE_CUTOUT_INSET_PX = 10
 
-/** Overlay pills (bottom pill, text bars): the standard light / dark surface of Android's
- *  text selection toolbar (as in the Google app), opaque with a soft shadow. */
-private val PillFillLight = Color(0xFFFFFFFF)
-private val PillFillDark = Color(0xFF303030)
-private val PillTextLight = Color(0xFF1F1F1F)
-private val PillTextDark = Color(0xFFE3E3E3)
+/** Overlay pills (bottom pill, translate pills): the system's own surface and text colours
+ *  (Material You, as the theme), opaque with a soft shadow. */
 private val PillElevation = 6.dp
 
 @Composable
-private fun pillFill(): Color = if (isSystemInDarkTheme()) PillFillDark else PillFillLight
+private fun pillFill(): Color = MaterialTheme.colorScheme.surfaceContainerHigh
 
 @Composable
-private fun pillText(): Color = if (isSystemInDarkTheme()) PillTextDark else PillTextLight
+private fun pillText(): Color = MaterialTheme.colorScheme.onSurface
 
-/** A text button in an overlay pill: the label, a soft rounded highlight while pressed. */
+/** A button in an overlay pill: Material 3's own TextButton in the pill's text colour. */
 @Composable
 private fun PillTextButton(
     label: String,
@@ -2396,21 +2355,14 @@ private fun PillTextButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
-            .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick)
-            .background(if (pressed) color.copy(alpha = 0.12f) else Color.Transparent),
-        contentAlignment = Alignment.Center,
+    androidx.compose.material3.TextButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = color),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
     ) {
-        Text(
-            label,
-            color = color.copy(alpha = if (enabled) 1f else 0.38f),
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-            maxLines = 1,
-        )
+        Text(label, maxLines = 1)
     }
 }
 
@@ -2506,138 +2458,74 @@ private val SheetOpenEasing = androidx.compose.animation.core.CubicBezierEasing(
 private val SheetCloseEasing = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
 /**
- * Small bar of text actions (Copy, Select all, …) like Android's text selection toolbar:
- * below the [anchorTop]..[anchorBottom] area when it sits in the upper half of the screen,
- * above it in the lower half (the other side when there is no room). View px. A ⋮ button
- * opens the [overflow] actions as a vertical list, as in the Google app.
+ * Android's own floating text toolbar (the one of every text selection) for a circled
+ * area [rect] (view px): Copy and Save, Share in its ⋮ list. Below the area in the upper
+ * half of the screen, above it in the lower half (see floatingToolbarAnchor).
  */
 @Composable
-private fun PillStyleTextBar(
-    anchorTop: Float,
-    anchorBottom: Float,
-    anchorCenterX: Float,
-    viewWidth: Float,
-    viewHeight: Float,
-    // Lowest y the bar may reach (the bottom pill's top); the bar always stays on screen.
-    bottomLimit: Float,
-    onBounds: (androidx.compose.ui.geometry.Rect) -> Unit,
-    items: List<Pair<String, () -> Unit>>,
-    onTap: () -> Unit,
-    // Labels shown greyed out and not tappable (e.g. Save for an area already saved).
-    disabled: Set<String> = emptySet(),
-    overflow: List<Pair<String, () -> Unit>> = emptyList(),
+private fun CircleFloatingToolbar(
+    rect: android.graphics.Rect,
+    copyLabel: String,
+    saveLabel: String,
+    shareLabel: String,
+    copyDone: Boolean,
+    saveDone: Boolean,
+    onCopy: () -> Unit,
+    onSave: () -> Unit,
+    onShare: () -> Unit,
 ) {
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    var barSize by remember { mutableStateOf(IntSize.Zero) }
-    // A new selection or circle closes the ⋮ list again.
-    var overflowOpen by remember(anchorTop, anchorBottom, anchorCenterX) { mutableStateOf(false) }
-    val gap = with(density) { 12.dp.toPx() }
-    val margin = with(density) { 8.dp.toPx() }
-    val minTop = with(density) { 48.dp.toPx() }
-    val maxTop = (bottomLimit - gap - barSize.height).coerceAtLeast(minTop)
-    val above = anchorTop - gap - barSize.height
-    val below = anchorBottom + gap
-    val upperHalf = (anchorTop + anchorBottom) / 2f < viewHeight / 2f
-    val barY = when {
-        upperHalf && below <= maxTop -> below
-        !upperHalf && above >= minTop -> above
-        above >= minTop -> above
-        below <= maxTop -> below
-        // Area as tall as the screen: at its top inside.
-        else -> (anchorTop + gap).coerceIn(minTop, maxTop)
-    }
-    val barX = (anchorCenterX - barSize.width / 2f)
-        .coerceIn(margin, (viewWidth - barSize.width - margin).coerceAtLeast(margin))
-    val fill = pillFill()
-    val textColor = pillText()
-    val shape = RoundedCornerShape(if (overflowOpen) 16.dp else 22.dp)
-    Box(
-        modifier = Modifier
-            .offset { androidx.compose.ui.unit.IntOffset(barX.toInt(), barY.toInt()) }
-            .onSizeChanged { barSize = it }
-            .onGloballyPositioned { onBounds(it.boundsInRoot()) }
-            .graphicsLayer { alpha = if (barSize == IntSize.Zero) 0f else 1f }
-            .shadow(PillElevation, shape)
-            .clip(shape)
-            .background(fill),
-    ) {
-        @Composable
-        fun pressedBg(interaction: androidx.compose.foundation.interaction.MutableInteractionSource): Color {
-            val pressed by interaction.collectIsPressedAsState()
-            return if (pressed) textColor.copy(alpha = 0.12f) else Color.Transparent
-        }
-        if (!overflowOpen) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                items.forEach { (label, action) ->
-                    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                    val enabled = label !in disabled
-                    Text(
-                        label,
-                        color = textColor.copy(alpha = if (enabled) 1f else 0.38f),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier
-                            .background(pressedBg(interaction))
-                            .clickable(interactionSource = interaction, indication = null, enabled = enabled) {
-                                onTap()
-                                action()
-                            }
-                            .padding(horizontal = 18.dp, vertical = 12.dp),
-                    )
-                }
-                if (overflow.isNotEmpty()) {
-                    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .background(pressedBg(interaction))
-                            .clickable(interactionSource = interaction, indication = null) { overflowOpen = true },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            androidx.compose.material.icons.Icons.Default.MoreVert,
-                            contentDescription = null,
-                            tint = textColor,
-                            modifier = Modifier.size(20.dp),
-                        )
+    val view = androidx.compose.ui.platform.LocalView.current
+    val rectState = androidx.compose.runtime.rememberUpdatedState(rect)
+    val copyState = androidx.compose.runtime.rememberUpdatedState(onCopy)
+    val saveState = androidx.compose.runtime.rememberUpdatedState(onSave)
+    val shareState = androidx.compose.runtime.rememberUpdatedState(onShare)
+    val doneState = androidx.compose.runtime.rememberUpdatedState(copyDone to saveDone)
+    var mode by remember { mutableStateOf<android.view.ActionMode?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val callback = object : android.view.ActionMode.Callback2() {
+            override fun onCreateActionMode(m: android.view.ActionMode, menu: android.view.Menu): Boolean {
+                menu.add(0, CIRCLE_MENU_COPY, 0, copyLabel)
+                menu.add(0, CIRCLE_MENU_SAVE, 1, saveLabel)
+                menu.add(0, CIRCLE_MENU_SHARE, 2, shareLabel)
+                    .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER)
+                return true
+            }
+
+            override fun onPrepareActionMode(m: android.view.ActionMode, menu: android.view.Menu): Boolean {
+                // Copy / Save off once done for this circle.
+                menu.findItem(CIRCLE_MENU_COPY)?.isEnabled = !doneState.value.first
+                menu.findItem(CIRCLE_MENU_SAVE)?.isEnabled = !doneState.value.second
+                return true
+            }
+
+            override fun onActionItemClicked(m: android.view.ActionMode, item: android.view.MenuItem): Boolean {
+                when (item.itemId) {
+                    CIRCLE_MENU_COPY -> copyState.value()
+                    CIRCLE_MENU_SAVE -> saveState.value()
+                    CIRCLE_MENU_SHARE -> {
+                        shareState.value()
+                        m.finish()
                     }
+                    else -> return false
                 }
+                return true
             }
-        } else {
-            // The ⋮ list: a back arrow, then the actions one below the other.
-            Column(modifier = Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).widthIn(min = 160.dp)) {
-                val backInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(pressedBg(backInteraction))
-                        .clickable(interactionSource = backInteraction, indication = null) { overflowOpen = false },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = null,
-                        tint = textColor,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                overflow.forEach { (label, action) ->
-                    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                    Text(
-                        label,
-                        color = textColor,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(pressedBg(interaction))
-                            .clickable(interactionSource = interaction, indication = null) {
-                                onTap()
-                                overflowOpen = false
-                                action()
-                            }
-                            .padding(horizontal = 18.dp, vertical = 14.dp),
-                    )
-                }
+
+            override fun onDestroyActionMode(m: android.view.ActionMode) {
+                mode = null
+            }
+
+            override fun onGetContentRect(m: android.view.ActionMode, v: android.view.View, outRect: android.graphics.Rect) {
+                outRect.set(dev.davidv.translator.ui.components.floatingToolbarAnchor(rectState.value, v))
             }
         }
+        mode = view.startActionMode(callback, android.view.ActionMode.TYPE_FLOATING)
+        onDispose { mode?.finish() }
     }
+    LaunchedEffect(rect) { mode?.invalidateContentRect() }
+    LaunchedEffect(copyDone, saveDone) { mode?.invalidate() }
 }
+
+private const val CIRCLE_MENU_COPY = 1
+private const val CIRCLE_MENU_SAVE = 2
+private const val CIRCLE_MENU_SHARE = 3
