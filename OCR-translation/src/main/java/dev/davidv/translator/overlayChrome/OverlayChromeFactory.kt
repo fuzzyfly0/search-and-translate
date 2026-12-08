@@ -569,8 +569,8 @@ object OverlayChromeFactory {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
         if (hostPillMode) {
-          // In place of the host's main pill: 80 % of the display width, centred.
-          val side = (context.resources.displayMetrics.widthPixels * 0.1f).toInt()
+          // In place of the host's main pill: 60 % of the display width, centred.
+          val side = (context.resources.displayMetrics.widthPixels * 0.2f).toInt()
           // Room for the pills' shadows inside the window (OverlayUI lowers the window by
           // the bottom part, so the lower pill sits exactly where the host's pill is).
           setPadding(side, dpToPx(HOST_SHADOW_ROOM_DP), side, dpToPx(HOST_SHADOW_ROOM_DP))

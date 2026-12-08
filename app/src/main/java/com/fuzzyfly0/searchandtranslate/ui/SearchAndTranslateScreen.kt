@@ -2151,10 +2151,10 @@ fun SearchAndTranslateScreen(
                 modifier = Modifier.align(Alignment.BottomCenter).zIndex(2000f)
             ) {
                 // ── Outer card container ──────────────────────────────────────────
-                // Same width as the translate pill: 80 % of the full display width, not of
+                // Same width as the translate pills: 60 % of the full display width, not of
                 // this window's (possibly narrower) width.
                 val pillWidth = with(density) {
-                    (context.resources.displayMetrics.widthPixels * 0.8f).toDp()
+                    (context.resources.displayMetrics.widthPixels * 0.6f).toDp()
                 }
                 val pillTextColor = pillText()
                 androidx.compose.material3.Surface(
