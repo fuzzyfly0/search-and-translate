@@ -30,6 +30,11 @@ class UIPreferences(context: Context) {
         private const val KEY_DISABLED_SEARCH_ENGINES = "disabled_search_engines"
         private const val KEY_LASSO_TRANSLATE = "lasso_translate"
         private const val KEY_CIRCLE_ACTION = "circle_action"
+        private const val KEY_DIM_PERCENT = "dim_percent"
+
+        /** How dark the frozen screen gets around the selection, in percent; 0 = no dimming. */
+        const val DIM_PERCENT_DEFAULT = 55
+        const val DIM_PERCENT_MAX = 90
 
         /** What happens after an area is circled. */
         const val CIRCLE_ACTION_ASK = "ask"
@@ -70,5 +75,12 @@ class UIPreferences(context: Context) {
 
     fun setCircleAction(action: String) {
         prefs.edit().putString(KEY_CIRCLE_ACTION, action).apply()
+    }
+
+    fun getDimPercent(): Int =
+        prefs.getInt(KEY_DIM_PERCENT, DIM_PERCENT_DEFAULT).coerceIn(0, DIM_PERCENT_MAX)
+
+    fun setDimPercent(percent: Int) {
+        prefs.edit().putInt(KEY_DIM_PERCENT, percent.coerceIn(0, DIM_PERCENT_MAX)).apply()
     }
 }
