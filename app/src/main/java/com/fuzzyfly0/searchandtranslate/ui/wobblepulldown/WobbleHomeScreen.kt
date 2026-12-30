@@ -929,11 +929,12 @@ internal fun OverlayResetRow(onReset: () -> Unit) {
 }
 
 @Composable
-private fun LabelledSlider(
+internal fun LabelledSlider(
     label: String,
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
     valueText: String,
+    steps: Int = 0,
     onValueChange: (Float) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -956,6 +957,7 @@ private fun LabelledSlider(
             value = value,
             onValueChange = onValueChange,
             valueRange = valueRange,
+            steps = steps,
         )
     }
 }

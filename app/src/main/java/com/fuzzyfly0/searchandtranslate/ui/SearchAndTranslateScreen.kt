@@ -383,6 +383,11 @@ fun SearchAndTranslateScreen(
 
     // Initialize preferences
     val uiPreferences = remember { UIPreferences(context) }
+    // Read again for every frozen screen, so a changed setting applies the next time.
+    val dimPercent = remember(capturedScreenshot) { uiPreferences.getDimPercent() }
+    // White lines need a dark edge on a white page unless the dimming is strong enough:
+    // from 45 percent on, white has a contrast of at least 3:1 to a dimmed white page.
+    val outlineSelection = dimPercent < 45
     
     
     
@@ -641,12 +646,12 @@ fun SearchAndTranslateScreen(
         }
     }
     if (topLayer != null) {
-        androidx.compose.runtime.DisposableEffect(topLayer) {
+        androidx.compose.runtime.DisposableEffect(topLayer, outlineSelection) {
             topLayer.value = {
                 Canvas(Modifier.fillMaxSize()) {
                     val rect = selectionRect
                     if (isTranslatorMode && rect != null && !translateMenuShown) {
-                        drawCircleBrackets(rect, selectionAnim.value, 0f)
+                        drawCircleBrackets(rect, selectionAnim.value, 0f, outlined = outlineSelection)
                     }
                 }
             }
@@ -1809,6 +1814,7 @@ fun SearchAndTranslateScreen(
                     )
 
 
+                    // Strength from Settings; skipped at 0 percent.
                     // Tint Overlay (Punch-out style) — dimmed during normal CTS use,
                     // hidden in translator mode so the frozen backdrop stays undimmed.
                     // The Canvas renders to its OWN offscreen buffer: BlendMode.Clear then
@@ -1816,12 +1822,12 @@ fun SearchAndTranslateScreen(
                     // the parent, a separate buffer — stays intact and shows through the hole.
                     // (Offscreen on the parent Box would share one buffer: Clear would erase
                     // the image too and the hole would punch through to the black window.)
-                    Canvas(modifier = Modifier.fillMaxSize().graphicsLayer {
+                    if (dimPercent > 0) Canvas(modifier = Modifier.fillMaxSize().graphicsLayer {
                         alpha = if (isTranslatorMode) 0f else 1f
                         compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
                     }) {
                         // Grey scrim over the frozen screen; only the selection stays clear.
-                        drawRect(Color.Black.copy(alpha = 0.55f))
+                        drawRect(Color.Black.copy(alpha = dimPercent / 100f))
                         
                         // 2. Clear selection area if it exists
                         if (selectionRect != null && selectionAnim.value > 0f) {
@@ -1861,6 +1867,13 @@ fun SearchAndTranslateScreen(
                             }
                         }
                         
+                        if (outlineSelection) {
+                            drawPath(
+                                path = path,
+                                color = Color.Black,
+                                style = Stroke(width = 20f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            )
+                        }
                         drawPath(
                             path = path,
                             color = Color.White,
@@ -1875,7 +1888,7 @@ fun SearchAndTranslateScreen(
                     if (selRect != null && !(isTranslatorMode && topLayer != null)) {
                         // The circle keeps its size while translating: the translated cutout
                         // is inset inside it (see startLassoTranslate), so nothing covers it.
-                        drawCircleBrackets(selRect, selectionAnim.value, 0f)
+                        drawCircleBrackets(selRect, selectionAnim.value, 0f, outlined = outlineSelection)
                     }
                 }
 
@@ -2341,6 +2354,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCircleBrackets(
     rect: android.graphics.Rect,
     progress: Float,
     outset: Float,
+    // Dark edge around the white brackets, for a screen that is dimmed little or not at all.
+    outlined: Boolean,
 ) {
     val wholeScreen = rect.left <= 0 && rect.top <= 0 &&
         rect.right >= size.width.toInt() && rect.bottom >= size.height.toInt()
@@ -2410,6 +2425,13 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCircleBrackets(
     val bracketAlpha = progress
     val bracketStroke = Stroke(width = 12f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     
+    if (outlined) {
+        val edgeStroke = Stroke(width = 20f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        listOf(tlPath, trPath, brPath, blPath).forEach { p ->
+            drawPath(p, Color.Black, style = edgeStroke, alpha = bracketAlpha)
+        }
+    }
+
     // Draw Brackets (Solid White)
     listOf(tlPath, trPath, brPath, blPath).forEach { p ->
         drawPath(p, Color.White, style = bracketStroke, alpha = bracketAlpha)

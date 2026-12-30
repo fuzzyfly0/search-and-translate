@@ -54,6 +54,8 @@ import com.fuzzyfly0.searchandtranslate.isAccessibilityServiceEnabled
 import com.fuzzyfly0.searchandtranslate.data.SearchEngine
 import com.fuzzyfly0.searchandtranslate.utils.UIPreferences
 import androidx.core.app.ActivityOptionsCompat
+import com.fuzzyfly0.searchandtranslate.ui.wobblepulldown.LabelledSlider
+import kotlin.math.roundToInt
 
 private const val NAV_TRANSITION_MS = 320
 private val NavEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
@@ -604,6 +606,27 @@ internal fun SearchSettingsContent() {
 @Composable
 private fun SearchSettingsContent(state: OverlaySettingsState) {
     Column {
+            var dimPercent by remember { mutableIntStateOf(state.uiPreferences.getDimPercent()) }
+            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                Text(
+                    text = stringResource(R.string.setting_dim_subtitle, UIPreferences.DIM_PERCENT_DEFAULT),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                LabelledSlider(
+                    label = stringResource(R.string.setting_dim_title),
+                    value = dimPercent.toFloat(),
+                    valueRange = 0f..UIPreferences.DIM_PERCENT_MAX.toFloat(),
+                    valueText = "$dimPercent%",
+                    // Stops at every 5 percent.
+                    steps = UIPreferences.DIM_PERCENT_MAX / 5 - 1,
+                    onValueChange = {
+                        dimPercent = it.roundToInt()
+                        state.uiPreferences.setDimPercent(dimPercent)
+                    },
+                )
+            }
             var circleAction by remember { mutableStateOf(state.uiPreferences.getCircleAction()) }
             // No line before "Search Engines": both are parts of the one Search section.
             SettingsGroup(divider = false) {
